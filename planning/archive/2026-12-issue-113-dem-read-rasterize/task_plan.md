@@ -102,7 +102,7 @@ Over 60 random rotated frames, 10 m to 7 km half-side:
 - [x] Tests pass
 - [x] `/code-check` clean (once over the branch with `/code-check branch`)
 - [x] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] `/planning-archive` on completion
 
 How each change is proved:
 - the parity test: `identical()` against the verbatim reference over the hostile shapes above;
