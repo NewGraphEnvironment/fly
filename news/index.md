@@ -1,6 +1,6 @@
 # Changelog
 
-## fly (development version)
+## fly 0.24.2 (2026-12-04)
 
 - **`fly_footprint(dem =)` is about ten times faster on large frames,
   with identical output**
@@ -23,6 +23,16 @@
   before it warps, so that step gets the same saving.
   `data-raw/dem_measure-sample_speed.R` produces the timings; the edge
   cases are in `inst/notes/terrain-correction.md`.
+- **`citation("fly")` carries the package’s Zenodo concept DOI**, the
+  one that resolves to every archived release. It is read from
+  `Config/DOI` in `DESCRIPTION`, and `CITATION.cff` carries it too.
+- **The built package no longer ships `CITATION.cff`**, which
+  `R CMD check` noted as a non-standard top-level file.
+- **The README’s Ecosystem table is rendered from the shared registry**,
+  so each sibling package reads the same in every README and links its
+  published site.
+- References that pointed at repositories outside public view, in the
+  changelog and a test comment, are written in words.
 
 ## fly 0.24.1 (2026-10-17)
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fly</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.24.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.24.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,13 +32,20 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/NewGraphEnvironment/fly/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/NewGraphEnvironment/fly/blob/v0.24.2/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="fly-development-version">fly (development version)<a class="anchor" aria-label="anchor" href="#fly-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.24.2" id="fly-0242-2026-12-04">fly 0.24.2 (2026-12-04)<a class="anchor" aria-label="anchor" href="#fly-0242-2026-12-04"></a></h2>
 <ul><li>
 <strong><code>fly_footprint(dem =)</code> is about ten times faster on large frames, with identical output</strong> (<a href="https://github.com/NewGraphEnvironment/fly/issues/113" class="external-link">#113</a>). The cells under each footprint now come from <code><a href="https://rspatial.github.io/terra/reference/rasterize.html" class="external-link">terra::rasterize()</a></code> rather than two <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">terra::extract()</a></code> calls per frame. On 19 frames at 1:60,000 over a 30 m DEM, <code><a href="../reference/fly_footprint.html">fly_footprint()</a></code> took about 1 s where it took about 10 s, with the DEM held in memory or read from a GeoTIFF on disk. Against MRDEM-30 over <code>/vsicurl/</code> only the 20 smaller bundled frames were timed, and there the network set the time: two runs disagreed on which version was faster. A test holds every elevation, spread and coverage to the previous code byte for byte. <code><a href="../reference/fly_georef.html">fly_georef()</a></code> sizes footprints through <code><a href="../reference/fly_footprint.html">fly_footprint()</a></code> before it warps, so that step gets the same saving. <code>data-raw/dem_measure-sample_speed.R</code> produces the timings; the edge cases are in <code>inst/notes/terrain-correction.md</code>.</li>
+<li>
+<strong><code>citation("fly")</code> carries the package’s Zenodo concept DOI</strong>, the one that resolves to every archived release. It is read from <code>Config/DOI</code> in <code>DESCRIPTION</code>, and <code>CITATION.cff</code> carries it too.</li>
+<li>
+<strong>The built package no longer ships <code>CITATION.cff</code></strong>, which <code>R CMD check</code> noted as a non-standard top-level file.</li>
+<li>
+<strong>The README’s Ecosystem table is rendered from the shared registry</strong>, so each sibling package reads the same in every README and links its published site.</li>
+<li>References that pointed at repositories outside public view, in the changelog and a test comment, are written in words.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.24.1" id="fly-0241-2026-10-17">fly 0.24.1 (2026-10-17)<a class="anchor" aria-label="anchor" href="#fly-0241-2026-10-17"></a></h2>
