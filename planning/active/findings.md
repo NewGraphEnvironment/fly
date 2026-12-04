@@ -44,7 +44,19 @@ One 1:60,000-sized frame (half-side 6,900 m, bearing 30), 211,601 cells:
 - 60 random frames (half-side 10-7,000 m, any bearing): `values(crop)[which(!is.na(values(rasterize(v, crop))))]` identical() to `extract(crop, v)[, 2]`; mean and sd identical(); rasterize template count == extract template count.
 - `extract(fun = mean, na.rm = TRUE)` differs from `mean(extract(...))` by up to ~2.4e-11 (summation order).
 
+## Is "rasterize() finds no cell" exactly extract()'s touched fallback? (Phase 1, 2026-12-04)
+
+Probe by `Rscript -e`. Synthetic 10 x 10 DEM at 100 m. 3,000 rectangles drawn with sides 0.03 to 3 cells, bearings 0 or random, and centres placed near each edge, near corners or anywhere. After the `on_dem` extent guard, 1,891 reached a crop. On each, `extract(crop, v)[, 2]` was compared with `values(crop)[which(!is.na(values(rasterize(v, crop))))]`:
+
+- rasterize found >= 1 cell: 358 frames, values `identical()` on every one (0 mismatches).
+- rasterize found no cell: 1,533 frames, and `extract()` returned rows (its touched-cells fallback) on all 1,533.
+
+So the fallback condition is exact on this sweep in both directions. The permanent test sweeps the hostile shapes (geographic CRS, anisotropic, multi-layer, centres on edges) against the verbatim reference.
+
+Phase 1 against the unchanged code: 22 parity expectations pass trivially (the reference is the code). `an interior frame is read without calling terra::extract()` fails, with 4 calls on 2 frames, which is the red test Phase 2 must turn green.
+
 ## Errors Encountered
 
 | Error | Resolution |
 |-------|------------|
+| `dem_read_frames()` drew `NaN` centres on the 60 x 40 anisotropic grid: an interior frame up to 60 cells wide does not fit, so `runif(e1 + w, e2 - w)` had min > max | Cap `w` at 0.3 of the extent |

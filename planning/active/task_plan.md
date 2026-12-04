@@ -56,8 +56,8 @@ Over 60 random rotated frames, 10 m to 7 km half-side:
 
 ## Phase 1: Parity tests first (reference = current code)
 
-- [ ] `tests/testthat/test-fly_footprint_dem_read.R`: `ref_dem_sample()` = today's `fly_dem_sample()` body verbatim, with a comment naming the commit it came from.
-- [ ] Shapes, each compared with `expect_identical()` on `elev`, `covered` and `spread`:
+- [x] `tests/testthat/test-fly_footprint_dem_read.R`: `ref_dem_sample()` = today's `fly_dem_sample()` body verbatim, with a comment naming the commit it came from.
+- [x] Shapes, each compared with `expect_identical()` on `elev`, `covered` and `spread`:
   - the 20 bundled frames on `inst/testdata/dem.tif`;
   - random rotated frames on synthetic DEMs at two resolutions;
   - anisotropic cells;
@@ -72,8 +72,8 @@ Over 60 random rotated frames, 10 m to 7 km half-side:
   - a DEM hole (NA cells);
   - a multi-layer DEM;
   - axis-aligned frames whose edges fall exactly on cell centres (the boundary rule).
-- [ ] Structural assertion: count calls through a mocked `terra::extract` and require none on interior frames. That pins the speedup without timing anything.
-- [ ] Probe and record in findings: does `rasterize()` returning zero cells coincide exactly with `extract()` taking its touched fallback, on the crop and on the template? Sweep sliver depths 0-1.5 cells on all four edges and corners.
+- [x] Structural assertion: count calls through a mocked `terra::extract` and require none on interior frames. That pins the speedup without timing anything.
+- [x] Probe and record in findings: does `rasterize()` returning zero cells coincide exactly with `extract()` taking its touched fallback, on the crop and on the template? Sweep sliver depths 0-1.5 cells on all four edges and corners.
 
 ## Phase 2: Implement
 
