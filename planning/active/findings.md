@@ -55,6 +55,19 @@ So the fallback condition is exact on this sweep in both directions. The permane
 
 Phase 1 against the unchanged code: 22 parity expectations pass trivially (the reference is the code). `an interior frame is read without calling terra::extract()` fails, with 4 calls on 2 frames, which is the red test Phase 2 must turn green.
 
+## Restore the bug (Phase 2, 2026-12-04)
+
+Each defect was restored in a scratch `git worktree` and `test-fly_footprint_dem_read.R` re-run. The tests that went red:
+
+| restored defect | tests red |
+|---|---|
+| A: values with no `extract()` fallback | two resolutions/anisotropic; touched-cells fallback |
+| B: count with no `extract()` fallback | the same two |
+| C: `rasterize(touches = TRUE)` | 6 of 7 parity tests, edges-on-centres included (not the structural one) |
+| D: read the last layer, not the first | geographic/multi-layer only |
+
+With no defect, 23 of 23 pass, and the structural test (no `extract()` on interior frames) is green.
+
 ## Errors Encountered
 
 | Error | Resolution |

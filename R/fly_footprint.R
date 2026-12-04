@@ -329,6 +329,14 @@ fly_dem_grid <- function(dem, geom) {
   )
 }
 
+# Indices of the cells of `r` whose centres fall inside polygon `v`, in cell
+# order: the cells terra::extract() returns, in the order it returns them,
+# wherever there is at least one. Empty where the polygon covers no centre,
+# which is where extract() takes the touched cells instead (fly#113).
+fly_dem_centres <- function(r, v) {
+  which(!is.na(terra::values(terra::rasterize(v, r), mat = FALSE)))
+}
+
 # Mean ground elevation under each rectangle, with the fraction of the
 # rectangle the DEM actually described.
 #
@@ -358,6 +366,26 @@ fly_dem_sample <- function(dem, rects) {
   # Cropping rather than `fun = mean`, which is just as quick (0.66 s):
   # the coverage numerator needs every cell, and an aggregating extract returns
   # one number per frame.
+  #
+  # The cells under the footprint come from terra::rasterize(), not extract()
+  # (fly#113). Once the read was windowed, nearly all of the remaining time was
+  # extract() finding cells in C++. That took 0.13 s for the values and 0.17 s
+  # for the count on one 1:60,000 frame of 211,601 cells, against 0.003 s for
+  # rasterize() of the same polygon. terra::cells() costs what extract() does.
+  # `fun = mean` sums in a different order and moves the mean by ~1e-11, which
+  # changes a footprint quoted to the centimetre. rasterize() with touches =
+  # FALSE takes a cell by its centre, as extract() does, and returns the cells
+  # in the order extract() returns them. So values, mean, SD and both counts
+  # are identical, and test-fly_footprint_dem_read.R holds them to the old code
+  # byte for byte.
+  #
+  # The one place the two differ is where the polygon covers no cell centre.
+  # There extract() falls back to the cells the polygon touches, and
+  # rasterize() finds nothing. So "rasterize() found no cell" hands that frame
+  # to extract(), unchanged. Measured on 1,891 edge and sliver frames, that is
+  # exactly the set extract() handles by touch: every one of the 1,533 with no
+  # cell from rasterize() got rows from extract(), and the other 358 matched
+  # identically.
   #
   # The denominator has to be counted the way the numerator is. extract() takes
   # a cell when its *centre* falls inside the polygon, so dividing by the
@@ -417,9 +445,19 @@ fly_dem_sample <- function(dem, rects) {
     ei <- terra::align(terra::ext(vi), dem, snap = "out")
     ed <- terra::ext(dem)
     on_dem <- ei[1] < ed[2] && ei[2] > ed[1] && ei[3] < ed[4] && ei[4] > ed[3]
-    vals <- if (!on_dem) NA_real_ else terra::extract(terra::crop(dem, ei), vi)[, 2]
+    vals <- if (!on_dem) NA_real_ else {
+      cr <- terra::crop(dem, ei)
+      hit <- fly_dem_centres(cr, vi)
+      # The first layer, as extract()[, 2] read it.
+      if (length(hit) > 0L) terra::values(terra::subset(cr, 1), mat = FALSE)[hit] else
+        terra::extract(cr, vi)[, 2]
+    }
 
-    terra::values(tmpl) <- 1L
+    expected <- length(fly_dem_centres(tmpl, vi))
+    if (expected == 0L) {
+      terra::values(tmpl) <- 1L
+      expected <- sum(!is.na(terra::extract(tmpl, vi)[, 2]))
+    }
 
     # The spread of the cells that were read, from the values already in hand (fly#58).
     # `covered` says how much of the footprint is missing; this says how much that could
@@ -429,7 +467,7 @@ fly_dem_sample <- function(dem, rects) {
     c(elev = mean(vals, na.rm = TRUE),
       spread = if (sum(!is.na(vals)) > 1L) stats::sd(vals, na.rm = TRUE) else NA_real_,
       got = sum(!is.na(vals)),
-      expected = sum(!is.na(terra::extract(tmpl, vi)[, 2])))
+      expected = expected)
   }, numeric(4))
 
   elev[ok] <- per["elev", ]

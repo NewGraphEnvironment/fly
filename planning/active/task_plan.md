@@ -77,13 +77,13 @@ Over 60 random rotated frames, 10 m to 7 km half-side:
 
 ## Phase 2: Implement
 
-- [ ] In `fly_dem_sample()`:
+- [x] In `fly_dem_sample()`:
   - values come from `rasterize(vi, crop)` masking `values(crop[[1]])`;
   - expected comes from the non-NA count of `rasterize(vi, tmpl)`;
   - either side falls back to the current `extract()` form when `rasterize()` finds no cell;
   - drop `values(tmpl) <- 1L` outside the fallback.
-- [ ] Rewrite the comment block ("Cropping rather than `fun = mean`…") with the measured reason and the fallback's condition. Keep the snap/window comments.
-- [ ] Restore the bug and prove the guard fires: remove the fallback, then use `touches = TRUE`. Each must turn the parity test red. Record what failed.
+- [x] Rewrite the comment block ("Cropping rather than `fun = mean`…") with the measured reason and the fallback's condition. Keep the snap/window comments.
+- [x] Restore the bug and prove the guard fires: remove the fallback, then use `touches = TRUE`. Each must turn the parity test red. Record what failed.
 - [ ] `devtools::test()` (full suite), `lintr` per-file diff against `origin/main`, `devtools::document()`.
 
 ## Phase 3: Measure and document
