@@ -404,8 +404,8 @@ fly_dem_sample <- function(dem, rects) {
   # for the count on one 1:60,000 frame of 211,601 cells, against 0.003 s for
   # rasterize() of the same polygon. terra::cells() costs what extract() does.
   # `fun = mean` returned means up to 2.4e-11 away from the old code's, so it
-  # is not byte-identical to it, and the count would need a second call. rasterize() with touches = FALSE takes a cell by its centre,
-  # as extract() does, and returns the cells in the order extract() returns
+  # is not byte-identical to it, and the count would need a second call.
+  # rasterize() with touches = FALSE takes a cell by its centre, as extract() does, and returns the cells in the order extract() returns
   # them. test-fly_footprint_dem_read.R holds elev, spread and coverage to the
   # old code byte for byte. Where a
   # polygon covers no cell centre, the frame goes to extract() as before; see
