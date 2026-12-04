@@ -267,8 +267,17 @@ the read — bounding it to one footprint costs 23% on contiguous frames and can
 two differ in kind: `extract()` returns an `NA` placeholder row and `terra::crop()` *errors*,
 so it is guarded or one unlocatable frame aborts the batch. The old and new functions return
 identical `elev` and `covered` over off-DEM, truncating, geographic-CRS, multi-layer and
-anisotropic shapes — **wherever the frame covers at least one cell centre**, which is the
-condition the note states and bounds. Read `inst/notes/terrain-correction.md`
+anisotropic shapes — **wherever the frame covers at least one cell centre** and has no edge
+exactly on the cell grid (fly#113), which is the condition the note states and bounds. Read `inst/notes/terrain-correction.md`
+
+- **The cells under a footprint come from `terra::rasterize()`, held byte for byte to the
+`extract()` code it replaced** (fly#113) — `fly_footprint()` on 19 frames at 1:60,000 went from
+about 10 s to about 1 s, with the DEM in memory or on disk. The values are rasterized onto the crop
+**re-cropped to the polygon's own extent**, chosen by measurement: rasterized onto the crop itself,
+axis-aligned frames with edges on the cell grid took different cells on 9 of 1,500 on the bundled
+grid, and the cause was not established. A polygon covering no centre still goes to
+`extract()`. `test-fly_footprint_dem_read.R` keeps the old function verbatim as its oracle; do
+not update it to follow the code. Read `inst/notes/terrain-correction.md`
 
 - **Partial DEM coverage costs the elevation bias over the height above ground, and
 `dem_coverage` alone cannot tell you how much** (v0.14.0, #58) — 11,520 truncations of 120

@@ -329,6 +329,44 @@ fly_dem_grid <- function(dem, geom) {
   )
 }
 
+# Indices of the cells of `r` whose centres fall inside polygon `v`, in cell
+# order, which is the rule and the order terra::extract() uses for a polygon
+# that covers at least one centre. Empty where it covers none (fly#113).
+fly_dem_centres <- function(r, v) {
+  which(!is.na(terra::values(terra::rasterize(v, r), mat = FALSE)))
+}
+
+# The first layer's values under polygon `v` in the crop `cr`: the cells and the
+# order terra::extract(cr, v)[, 2] returns (fly#113).
+#
+# The cells are rasterized onto a window re-cropped from `cr` to the polygon's
+# own extent, snapped out, and not onto `cr` itself. That is chosen by
+# measurement, not derived. Over 1,500 axis-aligned frames per grid, with
+# each edge placed at random on a cell boundary, a cell centre or a
+# quarter-cell between, rasterize() onto `cr` picked a different set of cells
+# from extract() on 9 frames on the bundled DEM's 30.45 m grid and 7 on that
+# DEM in lon/lat, and onto the re-cropped window on none of either.
+#
+# extract() is called only where rasterize() finds no cell. There the polygon
+# covers no cell centre, and extract() returns the cells it touches, or an NA
+# row where it touches none. Every frame where extract() takes touched cells
+# is one where rasterize() finds nothing, so handing those frames to extract()
+# changes nothing. The overlap test keeps crop() from erroring on a polygon
+# that misses `cr`: such a frame goes to extract(), which returns NA for it as
+# before.
+fly_dem_read <- function(cr, v) {
+  ev <- terra::ext(v)
+  ec <- terra::ext(cr)
+  if (ev[1] < ec[2] && ev[2] > ec[1] && ev[3] < ec[4] && ev[4] > ec[3]) {
+    win <- terra::crop(cr, ev, snap = "out")
+    hit <- fly_dem_centres(win, v)
+    if (length(hit) > 0L) {
+      return(terra::values(terra::subset(win, 1), mat = FALSE)[hit])
+    }
+  }
+  terra::extract(cr, v)[, 2]
+}
+
 # Mean ground elevation under each rectangle, with the fraction of the
 # rectangle the DEM actually described.
 #
@@ -352,12 +390,28 @@ fly_dem_sample <- function(dem, rects) {
   # single 1:15000 frame against MRDEM-30 over /vsicurl/, where the same frame
   # read through a crop of its own window takes 0.69 s — and returns the
   # identical 12,616 cells and the identical mean, so the crop changes what is
-  # *read* and never what is counted. Measured 2026-09-20 on a quiet link,
+  # *read* and not what is counted, except on some frames with an edge exactly
+  # on the cell grid (fly#113). Measured 2026-09-20 on a quiet link,
   # one form per fresh R process: 4 HTTP GETs against 158.
   #
   # Cropping rather than `fun = mean`, which is just as quick (0.66 s):
   # the coverage numerator needs every cell, and an aggregating extract returns
   # one number per frame.
+  #
+  # The cells under the footprint come from terra::rasterize(), not extract()
+  # (fly#113). Once the read was windowed, nearly all of the remaining time was
+  # extract() finding cells in C++. That took 0.13 s for the values and 0.17 s
+  # for the count on one 1:60,000 frame of 211,601 cells, against 0.003 s for
+  # rasterize() of the same polygon. terra::cells() costs what extract() does.
+  # `fun = mean` returned means as much as 2.4e-11 away from the old code's in
+  # a sample of 40 frames, so it is not byte-identical to it, and the count
+  # would need a second call.
+  # rasterize() with touches = FALSE takes a cell by its centre, as extract()
+  # does, and returns the cells in the order extract() returns them.
+  # test-fly_footprint_dem_read.R holds elev, spread and coverage to the old
+  # code byte for byte. Where a polygon covers no cell centre, the frame goes
+  # to extract() as before; see fly_dem_read() for that, and for why the
+  # values side rasterizes onto a re-cropped window.
   #
   # The denominator has to be counted the way the numerator is. extract() takes
   # a cell when its *centre* falls inside the polygon, so dividing by the
@@ -417,9 +471,19 @@ fly_dem_sample <- function(dem, rects) {
     ei <- terra::align(terra::ext(vi), dem, snap = "out")
     ed <- terra::ext(dem)
     on_dem <- ei[1] < ed[2] && ei[2] > ed[1] && ei[3] < ed[4] && ei[4] > ed[3]
-    vals <- if (!on_dem) NA_real_ else terra::extract(terra::crop(dem, ei), vi)[, 2]
+    vals <- if (!on_dem) NA_real_ else fly_dem_read(terra::crop(dem, ei), vi)
 
-    terra::values(tmpl) <- 1L
+    # The template is rasterized as it is. Re-cropped as fly_dem_read() crops,
+    # crop() errored on 51 of 1,500 axis-aligned frames, each edge placed on a
+    # cell boundary, a cell centre or a quarter-cell between and every fifth
+    # frame under a cell across. As it is, its count matched the old extract
+    # on every one of those frames, on the bundled grid, the same DEM in
+    # lon/lat and a synthetic 30.45 m grid.
+    expected <- length(fly_dem_centres(tmpl, vi))
+    if (expected == 0L) {
+      terra::values(tmpl) <- 1L
+      expected <- sum(!is.na(terra::extract(tmpl, vi)[, 2]))
+    }
 
     # The spread of the cells that were read, from the values already in hand (fly#58).
     # `covered` says how much of the footprint is missing; this says how much that could
@@ -429,7 +493,7 @@ fly_dem_sample <- function(dem, rects) {
     c(elev = mean(vals, na.rm = TRUE),
       spread = if (sum(!is.na(vals)) > 1L) stats::sd(vals, na.rm = TRUE) else NA_real_,
       got = sum(!is.na(vals)),
-      expected = sum(!is.na(terra::extract(tmpl, vi)[, 2])))
+      expected = expected)
   }, numeric(4))
 
   elev[ok] <- per["elev", ]
