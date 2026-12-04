@@ -1,6 +1,6 @@
 # fly (development version)
 
-- **`fly_footprint(dem =)` is about 13 times faster on large frames, with identical output** ([#113](https://github.com/NewGraphEnvironment/fly/issues/113)). The cells under each footprint now come from `terra::rasterize()` rather than two `terra::extract()` calls per frame. On 19 frames at 1:60,000 over a local 30 m DEM, `fly_footprint()` took 0.72 s where it took 9.45 s. Over `/vsicurl/` the read itself dominates, and the bundled 20 frames went from 10.2 s to 8.2 s. A test holds every elevation, spread and coverage to the previous code byte for byte. `fly_georef()` gains the same, since it sizes footprints first. Figures and the edge cases are in `inst/notes/terrain-correction.md`; `data-raw/dem_measure-sample_speed.R` produces them.
+- **`fly_footprint(dem =)` is about 13 times faster on large frames, with identical output** ([#113](https://github.com/NewGraphEnvironment/fly/issues/113)). The cells under each footprint now come from `terra::rasterize()` rather than two `terra::extract()` calls per frame. On 19 frames at 1:60,000 over a local 30 m DEM, `fly_footprint()` took 0.75 s where it took 9.69 s. Over `/vsicurl/` the network sets the time, and the change is lost in its variation. A test holds every elevation, spread and coverage to the previous code byte for byte. `fly_georef()` gains the same, since it sizes footprints first. Figures and the edge cases are in `inst/notes/terrain-correction.md`; `data-raw/dem_measure-sample_speed.R` produces them.
 
 # fly 0.24.1 (2026-10-17)
 

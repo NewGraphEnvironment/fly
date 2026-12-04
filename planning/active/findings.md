@@ -106,9 +106,18 @@ The review's G2 detector: touched-cells fallback = `extract(cells = TRUE, small 
 - B: `fly_footprint()`, 20 bundled frames on dem.tif: old 2.10 s, new 0.72 s, 2.9x, identical. An earlier run, rasterizing onto the crop itself, gave 3.6x.
 - C: `fly_footprint()`, 20 bundled frames on MRDEM-30 over `/vsicurl/`, one fresh process each: old 10.16 s, new 8.19 s; areas identical.
 
+## Timing rerun after code-check round 1 (16:38Z)
+
+Round 1 found that the remote case's "areas identical" check compared an empty field: `format()` padding put a leading `""` at split field 4 in both processes. Each process now writes its full `fly_footprint()` result to an RDS, and the parent compares the two with `identical()`.
+
+- A: cells per frame 209,030 to 209,034 over all 19. `fly_dem_sample()`: old 4.89 s, new 0.46 s, 10.5x. `fly_footprint()`: old 9.69 s, new 0.75 s, 12.8x. Identical.
+- B: old 2.12 s, new 0.73 s, 2.9x. Identical.
+- C: old 13.09 s, new 16.29 s. Identical. That reverses the earlier run's 10.16 s against 8.19 s, so the remote timing is network noise.
+
 ## Errors Encountered
 
 | Error | Resolution |
 |-------|------------|
 | Timing script built 18 of 19 synthetic frames empty: `fly_rectangles()` takes one half-side per frame, and a scalar builds only the first | `rep(side / 2, 19)`, and the script asserts no empty geometry |
+| Timing script's remote check compared `""` with `""`: `strsplit()` on a line that `format()` had padded with spaces | Results go through RDS files and are compared with `identical()` |
 | `dem_read_frames()` drew `NaN` centres on the 60 x 40 anisotropic grid: an interior frame up to 60 cells wide does not fit, so `runif(e1 + w, e2 - w)` had min > max | Cap `w` at 0.3 of the extent |

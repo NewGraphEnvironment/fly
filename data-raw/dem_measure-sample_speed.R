@@ -75,8 +75,10 @@ if (identical(args[1], "--remote-one")) {
   centroids <- sf::st_read(system.file("testdata", "photo_centroids.gpkg", package = "fly"),
                            quiet = TRUE)
   t <- time_with(f, suppressWarnings(fly_footprint(centroids, dem = mrdem)), reps = 1)
-  cat(sprintf("REMOTE %s %.2f %s\n", args[2], t$secs,
-              paste(format(sf::st_area(t$result), digits = 15), collapse = ",")))
+  # The whole result goes back through a file, so the parent compares it with identical()
+  # rather than a printed rendering of it.
+  saveRDS(t$result, args[3])
+  cat(sprintf("REMOTE %s %.2f\n", args[2], t$secs))
   quit(save = "no")
 }
 
@@ -103,9 +105,11 @@ old_a <- time_with(old_dem_sample, old_dem_sample(dem_a, rects_a))
 new_a <- time_with(new_dem_sample, new_dem_sample(dem_a, rects_a))
 stopifnot(identical(old_a$result, new_a$result))
 stopifnot(all(new_a$result$covered == 1))
-cells_a <- length(fly:::fly_dem_centres(terra::crop(dem_a, terra::ext(terra::vect(rects_a[1]))),
-                                        terra::vect(rects_a[1])))
-cat(sprintf("A cells per frame %d (frame 1)\n", cells_a))
+cells_a <- vapply(seq_along(rects_a), function(i) {
+  v <- terra::vect(rects_a[i])
+  length(fly:::fly_dem_centres(terra::crop(dem_a, terra::ext(v), snap = "out"), v))
+}, integer(1))
+cat(sprintf("A cells per frame %d to %d, over all 19\n", min(cells_a), max(cells_a)))
 cat(sprintf("A fly_dem_sample, 19 frames at 1:60,000: old %.2f s, new %.2f s, %.1fx; identical TRUE\n",
             old_a$secs, new_a$secs, old_a$secs / new_a$secs))
 cat(sprintf("A per frame: old %.3f s, new %.4f s\n", old_a$secs / 19, new_a$secs / 19))
@@ -140,12 +144,16 @@ cat(sprintf("B fly_footprint, 20 bundled frames on dem.tif: old %.2f s, new %.2f
 if (identical(Sys.getenv("FLY_SPEED_REMOTE"), "1")) {
   me <- "data-raw/dem_measure-sample_speed.R"
   out <- lapply(c("old", "new"), function(form) {
-    o <- system2("Rscript", c(me, "--remote-one", form), stdout = TRUE)
-    stopifnot(is.null(attr(o, "status")))
-    strsplit(grep("^REMOTE ", o, value = TRUE), " ")[[1]]
+    rds <- tempfile(fileext = ".rds")
+    o <- system2("Rscript", c(me, "--remote-one", form, rds), stdout = TRUE)
+    stopifnot(is.null(attr(o, "status")), file.exists(rds))
+    line <- grep("^REMOTE ", o, value = TRUE)
+    stopifnot(length(line) == 1L)
+    list(secs = strsplit(line, " ")[[1]][3], result = readRDS(rds))
   })
-  stopifnot(identical(out[[1]][4], out[[2]][4]))
+  stopifnot(nrow(out[[1]]$result) == 20L)
+  stopifnot(identical(out[[1]]$result, out[[2]]$result))
   cat(sprintf(paste("C fly_footprint, 20 bundled frames on MRDEM-30 over /vsicurl/:",
-                    "old %s s, new %s s; areas identical TRUE\n"),
-              out[[1]][3], out[[2]][3]))
+                    "old %s s, new %s s; identical TRUE\n"),
+              out[[1]]$secs, out[[2]]$secs))
 }

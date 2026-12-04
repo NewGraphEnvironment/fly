@@ -179,7 +179,7 @@ defect.
 
 Windowing fixed the read, but not the counting. Once each frame was read through its own window,
 almost all of `fly_footprint()`'s remaining time with a DEM was `terra::extract()` finding cells
-in C++. `Rprof` put 97.5% of an extract's time in `.External`, and about 2% in building the data
+in C++. `Rprof` put 97.5% of an extract's time in `.External`, and about 2.5% in building the data
 frame it returns. Each frame paid this twice: once for the values on the crop, once for the count
 on a template of 1s. `terra::rasterize()` of the same polygon onto the same window finds the same
 cells, by centre and in the same order, in a few milliseconds.
@@ -189,13 +189,15 @@ new, and stops unless the outputs are `identical()` (terra 1.9.46, GDAL 3.8.5, 2
 
 | case | old | new |
 |---|---|---|
-| `fly_dem_sample()`, 19 frames at 1:60,000 (209,031 cells each) on a synthetic 3574 x 3059 DEM at 30 m | 4.77 s | 0.40 s |
-| `fly_footprint()` on the same 19 frames, two DEM passes | 9.45 s | 0.72 s |
-| `fly_footprint()` on the 20 bundled frames and `dem.tif` | 2.10 s | 0.72 s |
-| `fly_footprint()` on the 20 bundled frames against MRDEM-30 over `/vsicurl/`, one fresh process each | 10.16 s | 8.19 s |
+| `fly_dem_sample()`, 19 frames at 1:60,000 (209,030 to 209,034 cells each) on a synthetic 3574 x 3059 DEM at 30 m | 4.89 s | 0.46 s |
+| `fly_footprint()` on the same 19 frames, two DEM passes | 9.69 s | 0.75 s |
+| `fly_footprint()` on the 20 bundled frames and `dem.tif` | 2.12 s | 0.73 s |
 
-Over the network, the read dominates and the gain is small. It is large where the DEM is local
-and the frames are large, which is where the count grew with frame area.
+Against MRDEM-30 over `/vsicurl/`, the script also runs `fly_footprint()` on the 20 bundled frames,
+one fresh process per implementation, and checks the two results are `identical()`. Two runs
+gave 10.16 s old against 8.19 s new, then 13.09 s against 16.29 s. There the network sets the
+time, and the change is lost in its variation. The gain is where the DEM is local and the frames
+are large, since that is where extract()'s cost grew with frame area.
 
 **Three nearby forms were measured and not used.**
 - **`terra::cells()`** costs what `extract()` costs, since it is the same cell finding.
