@@ -44,7 +44,7 @@ Over 60 random rotated frames, 10 m to 7 km half-side:
 - So the mean and SD were byte-identical.
 - The `rasterize(v, tmpl)` count equalled the template-extract count every time.
 
-`extract(fun = mean)` differs by about 1e-11 because it sums in a different order, so it is not used.
+`extract(fun = mean)` differed from the old code's mean by as much as 2.4e-11 over 40 frames (findings.md; no cause measured), so it is not used.
 
 ## Decided at the gate
 
