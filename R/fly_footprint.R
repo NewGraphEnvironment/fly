@@ -341,11 +341,11 @@ fly_dem_centres <- function(r, v) {
 #
 # The cells are rasterized onto a window re-cropped from `cr` to the polygon's
 # own extent, snapped out, and not onto `cr` itself. That is chosen by
-# measurement, not derived. Over 1,500 frames per grid drawn with an edge
-# exactly on a row or column of cell centres, rasterize() onto `cr` picked a
-# different set of cells from extract() on 9 frames on the bundled DEM's
-# 30.45 m grid and 7 on that DEM in lon/lat, and onto the re-cropped window on
-# none of either.
+# measurement, not derived. Over 1,500 axis-aligned frames per grid, with
+# each edge placed at random on a cell boundary, a cell centre or a
+# quarter-cell between, rasterize() onto `cr` picked a different set of cells
+# from extract() on 9 frames on the bundled DEM's 30.45 m grid and 7 on that
+# DEM in lon/lat, and onto the re-cropped window on none of either.
 #
 # extract() is called only where rasterize() finds no cell. There the polygon
 # covers no cell centre, and extract() returns the cells it touches, or an NA
@@ -390,8 +390,8 @@ fly_dem_sample <- function(dem, rects) {
   # single 1:15000 frame against MRDEM-30 over /vsicurl/, where the same frame
   # read through a crop of its own window takes 0.69 s — and returns the
   # identical 12,616 cells and the identical mean, so the crop changes what is
-  # *read* and not what is counted, except where a frame edge lies exactly on
-  # a row or column of cell centres (fly#113). Measured 2026-09-20 on a quiet link,
+  # *read* and not what is counted, except on some frames with an edge exactly
+  # on the cell grid (fly#113). Measured 2026-09-20 on a quiet link,
   # one form per fresh R process: 4 HTTP GETs against 158.
   #
   # Cropping rather than `fun = mean`, which is just as quick (0.66 s):
@@ -403,9 +403,8 @@ fly_dem_sample <- function(dem, rects) {
   # extract() finding cells in C++. That took 0.13 s for the values and 0.17 s
   # for the count on one 1:60,000 frame of 211,601 cells, against 0.003 s for
   # rasterize() of the same polygon. terra::cells() costs what extract() does.
-  # `fun = mean` sums in a different order and moved the mean by up to 2.4e-11,
-  # so it is not byte-identical to the old code, and the count would need a
-  # second call. rasterize() with touches = FALSE takes a cell by its centre,
+  # `fun = mean` returned means up to 2.4e-11 away from the old code's, so it
+  # is not byte-identical to it, and the count would need a second call. rasterize() with touches = FALSE takes a cell by its centre,
   # as extract() does, and returns the cells in the order extract() returns
   # them. test-fly_footprint_dem_read.R holds elev, spread and coverage to the
   # old code byte for byte. Where a
@@ -446,8 +445,7 @@ fly_dem_sample <- function(dem, rects) {
     # said it was: interior frames 3.8 cells across diverge 0 of 200 times. A
     # near-snap only discards a column whose own centre is outside the polygon,
     # and extract() takes a cell by its centre, so discarding it changes
-    # nothing. Apart from frame edges lying exactly on a row of cell centres
-    # (fly#113), the read diverges only where extract() abandons the centre rule
+    # nothing. The read diverges only where extract() abandons the centre rule
     # for its touched-cells fallback — where the frame's OVERLAP WITH THE DEM
     # covers no cell centre at all. That is a frame of any size at the edge of
     # coverage, i.e. the ordinary AOI-cropped DEM: with the defect restored,

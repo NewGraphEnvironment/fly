@@ -122,6 +122,17 @@ Round 3 found that case (a)'s DEM is held in memory, so "local DEM" overstated i
 - B: old 2.59 s, new 0.71 s, 3.6x. Identical.
 - Across the runs today the same case moved about 20% (in memory: 9.45, 9.69, 10.33 s old), so prose quotes "about 10 s to about 1 s".
 
+## What triggers the edge-on-grid difference (after code-check round 4)
+
+The probe compared rasterize onto the crop itself with `extract(crop, v)`: 1,500 axis-aligned frames per grid, seed 17, edges at `origin + (i + off) * res`.
+
+| grid | every edge on a centre (off 0.5) | edges on boundaries and centres mixed (off 0 or 0.5) |
+|---|---|---|
+| bundled dem.tif | 0 | 28 |
+| the same in EPSG:4326 | 0 | 21 |
+
+Round 4 found that "an edge exactly on a row of cell centres" mis-described the trigger, one rewording after round 3 introduced it. Per the skill, the sentence was cut back to a conservative bound rather than reworded again: "some frames with an edge exactly on the cell grid". The sweeps are now described by how their code draws frames. The edge-on-grid exception was measured on the snapped-out crop only, so the amendment to fly#59's near-snap sentence at R/fly_footprint.R was reverted. All five copies of that sentence now say what fly#59 measured.
+
 ## Errors Encountered
 
 | Error | Resolution |

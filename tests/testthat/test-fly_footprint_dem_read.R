@@ -69,8 +69,9 @@ dem_read_dem <- function(nc, nr, rx, ry = rx, x0 = 1e6, y0 = 1e6, seed = 1) {
 }
 
 # Frames of every kind the read meets, drawn on `dem`: interior frames of any size and
-# bearing, frames straddling each edge and corner, slivers whose overlap with the DEM
-# covers no cell centre, frames under a cell across, and frames off the DEM.
+# bearing, frames over the east edge and over the north-west corner, slivers whose
+# overlap with the DEM covers no cell centre, frames under a cell across, and frames off
+# the DEM.
 dem_read_frames <- function(dem, n = 60, seed = 2) {
   e <- terra::ext(dem)
   rx <- terra::res(dem)[1]
@@ -136,7 +137,8 @@ test_that("the DEM read falls back to extract()'s touched cells where no centre 
   # Where a frame's overlap with the DEM covers no cell centre, extract() takes the
   # cells the polygon touches instead (inst/notes/terrain-correction.md, fly#59), and
   # rasterize() with touches = FALSE finds nothing. The overlap depths here are all
-  # under half a cell, on each edge and both ways round a corner, so every frame
+  # under half a cell, on the east, west and north edges and the south-east corner, plus
+  # frames under a cell across inside the DEM, so every frame
   # reaches the fallback; the premise is asserted from the centres themselves.
   rr <- 100
   dem <- terra::rast(terra::ext(c(0, 1000, 0, 1000)), resolution = rr,
@@ -240,8 +242,9 @@ test_that("an interior frame is read without calling terra::extract()", {
   expect_identical(calls, 0L)
 })
 
-# Axis-aligned frames whose edges sit on rows and columns of cell centres, drawn on the
-# grid of `dem` itself, so the coordinates carry that grid's floating-point origin.
+# Axis-aligned frames on the grid of `dem` itself, each edge placed at random on a cell
+# boundary, a cell centre or a quarter-cell between. Edges all on centres did not reach
+# the difference this guards; the mix of boundaries and centres did.
 dem_read_on_centres <- function(dem, n, seed) {
   e <- terra::ext(dem)
   rs <- terra::res(dem)
@@ -261,7 +264,8 @@ test_that("edges on cell centres match extract() on a non-integer and a lon/lat 
   skip_if_no_terra()
   # Plan review of fly#113. The integer grid above did not reach this. On the bundled
   # DEM's 30.45 m grid, and on that DEM in lon/lat, rasterize() onto the crop itself
-  # picked a different set of cells from extract() on 9 and 7 of 1,500 such frames.
+  # picked a different set of cells from extract() on 9 and 7 of 1,500 frames drawn
+  # this way.
   # The frames are built in the DEM's own CRS, so they reach fly_dem_sample()
   # untransformed.
   dem <- terra::rast(testdata_path("dem.tif"))
@@ -307,7 +311,7 @@ test_that("frames that enclose the DEM, miss it diagonally, or overlap under a c
   rects <- sf::st_sfc(c(
     list(dem_read_rect(mean(e[1:2]), mean(e[3:4]), 5 * (e[2] - e[1]), 5 * (e[4] - e[3]), 10),
          dem_read_rect(e[2] + off, e[4] + off, w, w, 45)),
-    # overlaps 0.5 to 1 cell deep, so it does cover a row of centres: the far side of
+    # overlaps 0.5 to 1 cell deep, so it does cover a column of centres: the far side of
     # the fallback boundary
     lapply(seq(0.55, 0.95, length.out = 5), function(dp) {
       dem_read_rect(e[2] + w / 2 - dp * rx, mean(e[3:4]), w)

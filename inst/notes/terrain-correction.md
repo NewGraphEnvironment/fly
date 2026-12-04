@@ -94,8 +94,8 @@ block cache cannot carry between them, one frame:
 
 94x the wall clock and 39x the requests. **The two fast forms return the identical cell count
 and the identical mean**, which is the whole licence for this change: the window alters what is
-*read* and not what is counted. fly#113 found the exception: a frame edge lying exactly on a row
-of cell centres, below.
+*read* and not what is counted. fly#113 found an exception on some frames with an edge exactly
+on the cell grid, below.
 
 4 requests is about what the object should cost. It is a well-formed COG — `LAYOUT=COG`,
 `Block=512x512`, LZW, nine overview levels, 185220 x 166668 at 30 m — so a 512-cell block spans
@@ -160,8 +160,8 @@ geometry among real ones, all-empty input, a DEM hole, a geographic-CRS DEM, ani
 resolutions.
 
 **That parity is conditional, and the condition is worth stating.** It holds wherever the frame
-covers at least one cell **centre** and no frame edge lies exactly on a row or column of centres
-(the second condition is fly#113's, below). Where a frame covers none but still touches the raster,
+covers at least one cell **centre** and has no edge exactly on the cell grid (the second
+condition is fly#113's, below). Where a frame covers none but still touches the raster,
 `terra::extract()` falls back to the cells the polygon touches, and that fallback is computed
 over whatever raster it is handed — so the full DEM and a one-row crop of it return different
 cells. Measured on a synthetic 10 x 10 DEM at 100 m: a frame poking 0.5 to 49.9 m into the
@@ -196,7 +196,7 @@ new, and stops unless the outputs are `identical()` (terra 1.9.46, GDAL 3.8.5, 2
 | the same, DEM read from a tiled DEFLATE GeoTIFF on local disk | 10.36 s | 1.13 s |
 | `fly_footprint()` on the 20 bundled frames and `dem.tif` | 2.59 s | 0.71 s |
 
-One run, 16:58Z; on this machine the same case varies by about 20% from run to run.
+One run, 16:58Z; on this machine the same case varies from run to run.
 
 Against MRDEM-30 over `/vsicurl/`, the script also runs `fly_footprint()` on the 20 bundled frames,
 one fresh process per implementation, and checks the two results are `identical()`. Two runs
@@ -205,13 +205,12 @@ set the time, and the two runs disagreed on which version was faster. Large fram
 `/vsicurl/` were not timed.
 
 **Three nearby forms were measured and not used.**
-- **`terra::cells()`** costs what `extract()` costs, since it is the same cell finding.
-- **`extract(fun = mean)`** is fast, but sums in a different order, and it moved the mean by up to
-  2.4e-11. That is far below a centimetre of footprint, but it is not byte-identical to the old
+- **`terra::cells()`** took as long as `extract()`: 0.12 s against 0.13 s on the same frame.
+- **`extract(fun = mean)`** is fast, but its means were up to 2.4e-11 away from the old code's. That is far below a centimetre of footprint, but it is not byte-identical to the old
   code, which is the guarantee kept here, and the coverage numerator needs a count besides.
 - **Rasterizing onto the crop itself**, the first version shipped on the branch. Over 1,500
-  frames per grid drawn with an edge exactly on a row or column of cell centres, it picked a
-  different set of cells from `extract()` on 9 on the bundled DEM's 30.45 m grid and 7 on that
+  axis-aligned frames per grid, with each edge placed at random on a cell boundary, a cell centre
+  or a quarter-cell between, it picked a different set of cells from `extract()` on 9 on the bundled DEM's 30.45 m grid and 7 on that
   DEM in lon/lat. Why the crop and the re-cropped window differ there was not established.
   Each of those matched a whole-DEM `extract()`, so on those frames it was the old read that
   departed from fly#59's oracle. The point was parity, though, so the values are rasterized onto
