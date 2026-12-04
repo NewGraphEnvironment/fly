@@ -84,7 +84,7 @@ Over 60 random rotated frames, 10 m to 7 km half-side:
   - drop `values(tmpl) <- 1L` outside the fallback.
 - [x] Rewrite the comment block ("Cropping rather than `fun = mean`…") with the measured reason and the fallback's condition. Keep the snap/window comments.
 - [x] Restore the bug and prove the guard fires: remove the fallback, then use `touches = TRUE`. Each must turn the parity test red. Record what failed.
-- [ ] `devtools::test()` (full suite), `lintr` per-file diff against `origin/main`, `devtools::document()`.
+- [x] `devtools::test()` (full suite), `lintr` per-file diff against `origin/main`, `devtools::document()`.
 
 ## Phase 3: Measure and document
 

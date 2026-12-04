@@ -100,7 +100,7 @@ dem_read_frames <- function(dem, n = 60, seed = 2) {
 }
 
 expect_dem_read_parity <- function(dem, rects) {
-  expect_identical(fly_dem_sample(dem, rects), ref_dem_sample(dem, rects))
+  testthat::expect_identical(fly_dem_sample(dem, rects), ref_dem_sample(dem, rects))
 }
 
 test_that("the DEM read matches the extract() it replaced on the bundled frames", {
@@ -148,8 +148,7 @@ test_that("the DEM read falls back to extract()'s touched cells where no centre 
     lapply(d, function(dp) dem_read_rect(1000 + side / 2 - dp, 500, side)), # east
     lapply(d, function(dp) dem_read_rect(-side / 2 + dp, 420, side)),       # west
     lapply(d, function(dp) dem_read_rect(610, 1000 + side / 2 - dp, side)), # north
-    lapply(d, function(dp) dem_read_rect(1000 + side / 2 - dp,
-                                         -side / 2 + dp, side)),            # SE corner
+    lapply(d, function(dp) dem_read_rect(1000 + side / 2 - dp, dp - side / 2, side)), # SE
     lapply(d, function(dp) dem_read_rect(300, 700, dp / 2, dp / 3, 20))     # sub-cell
   ), crs = 3005)
 

@@ -445,12 +445,16 @@ fly_dem_sample <- function(dem, rects) {
     ei <- terra::align(terra::ext(vi), dem, snap = "out")
     ed <- terra::ext(dem)
     on_dem <- ei[1] < ed[2] && ei[2] > ed[1] && ei[3] < ed[4] && ei[4] > ed[3]
-    vals <- if (!on_dem) NA_real_ else {
+    vals <- NA_real_
+    if (on_dem) {
       cr <- terra::crop(dem, ei)
       hit <- fly_dem_centres(cr, vi)
-      # The first layer, as extract()[, 2] read it.
-      if (length(hit) > 0L) terra::values(terra::subset(cr, 1), mat = FALSE)[hit] else
+      vals <- if (length(hit) > 0L) {
+        # The first layer, as extract()[, 2] read it.
+        terra::values(terra::subset(cr, 1), mat = FALSE)[hit]
+      } else {
         terra::extract(cr, vi)[, 2]
+      }
     }
 
     expected <- length(fly_dem_centres(tmpl, vi))

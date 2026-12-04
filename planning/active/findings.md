@@ -68,6 +68,11 @@ Each defect was restored in a scratch `git worktree` and `test-fly_footprint_dem
 
 With no defect, 23 of 23 pass, and the structural test (no `extract()` on interior frames) is green.
 
+## Suite and lint (Phase 2, 2026-12-04)
+
+- Full `devtools::test()` (NOT_CRAN=true) on 119d670: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 5788 ]`, in 86 s.
+- `lintr::lint_package()` counted per file, linter and source line, on a worktree of origin/main and on the branch. The branch added three: a brace lint on `vals <- if (...) else {`, a multi-line `function(dp)` body in the test, and `expect_identical` unbound in a top-level test helper. All three were fixed (restructured; `testthat::` in the helper). The four lints left in `R/fly_footprint.R` are already on main.
+
 ## Errors Encountered
 
 | Error | Resolution |
