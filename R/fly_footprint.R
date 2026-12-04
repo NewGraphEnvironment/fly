@@ -405,12 +405,12 @@ fly_dem_sample <- function(dem, rects) {
   # rasterize() of the same polygon. terra::cells() costs what extract() does.
   # `fun = mean` returned means up to 2.4e-11 away from the old code's, so it
   # is not byte-identical to it, and the count would need a second call.
-  # rasterize() with touches = FALSE takes a cell by its centre, as extract() does, and returns the cells in the order extract() returns
-  # them. test-fly_footprint_dem_read.R holds elev, spread and coverage to the
-  # old code byte for byte. Where a
-  # polygon covers no cell centre, the frame goes to extract() as before; see
-  # fly_dem_read() for that, and for why the values side rasterizes onto a
-  # re-cropped window.
+  # rasterize() with touches = FALSE takes a cell by its centre, as extract()
+  # does, and returns the cells in the order extract() returns them.
+  # test-fly_footprint_dem_read.R holds elev, spread and coverage to the old
+  # code byte for byte. Where a polygon covers no cell centre, the frame goes
+  # to extract() as before; see fly_dem_read() for that, and for why the
+  # values side rasterizes onto a re-cropped window.
   #
   # The denominator has to be counted the way the numerator is. extract() takes
   # a cell when its *centre* falls inside the polygon, so dividing by the
