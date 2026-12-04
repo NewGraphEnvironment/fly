@@ -206,7 +206,8 @@ set the time, and the two runs disagreed on which version was faster. Large fram
 
 **Three nearby forms were measured and not used.**
 - **`terra::cells()`** took as long as `extract()`: 0.12 s against 0.13 s on the same frame.
-- **`extract(fun = mean)`** is fast, but its means were up to 2.4e-11 away from the old code's.
+- **`extract(fun = mean)`** is fast, but in a sample of 40 frames its means were as much as
+  2.4e-11 away from the old code's.
   That is far below a centimetre of footprint, but it is not byte-identical to the old code,
   which is the guarantee kept here, and the coverage numerator needs a count besides.
 - **Rasterizing onto the crop itself**, the first version shipped on the branch. Over 1,500

@@ -272,7 +272,7 @@ test_that("edges on cell centres match extract() on a non-integer and a lon/lat 
   geo <- terra::project(dem, "EPSG:4326")
   for (d in list(dem, geo)) {
     crs <- sf::st_crs(terra::crs(d))
-    rects <- sf::st_sfc(dem_read_on_centres(d, 300, 21), crs = crs)
+    rects <- sf::st_sfc(dem_read_on_centres(d, 300, 22), crs = crs)
     expect_dem_read_parity(d, rects)
   }
 })
@@ -324,4 +324,35 @@ test_that("frames that enclose the DEM, miss it diagonally, or overlap under a c
   expect_true(is.na(ref$elev[2]))
   expect_true(all(ref$covered[3:7] > 0))
   expect_identical(fly_dem_sample(dem, rects), ref)
+})
+
+test_that("the edge-on-grid draws reach the difference they guard against, on both grids", {
+  skip_if_no_terra()
+  # The premise of the edge-on-grid test above: on its own frames, rasterize() onto the
+  # crop itself (the first version of this change) must differ from extract() at least
+  # once per grid, or that test passes for nothing on that grid. Seed 21 drew no such
+  # frame on the lon/lat grid; seed 22 draws 3 on the bundled grid and 2 on lon/lat,
+  # measured on macOS arm64. Whether a frame on the grid trips it depends on floating-
+  # point rounding, which can differ between platforms, so this premise is checked off CI
+  # while the parity itself runs everywhere.
+  skip_on_ci()
+  dem <- terra::rast(testdata_path("dem.tif"))
+  geo <- terra::project(dem, "EPSG:4326")
+  na_same <- function(x) {
+    x <- as.numeric(x)
+    x[is.na(x)] <- NA_real_
+    x
+  }
+  for (d in list(dem, geo)) {
+    rects <- sf::st_sfc(dem_read_on_centres(d, 300, 22), crs = sf::st_crs(terra::crs(d)))
+    differs <- vapply(seq_along(rects), function(i) {
+      v <- terra::vect(rects[i])
+      cr <- terra::crop(d, terra::align(terra::ext(v), d, snap = "out"))
+      hit <- fly_dem_centres(cr, v)
+      old <- na_same(terra::extract(cr, v)[, 2])
+      first <- if (length(hit) > 0L) na_same(terra::values(cr, mat = FALSE)[hit]) else old
+      !identical(old, first)
+    }, logical(1))
+    expect_gt(sum(differs), 0)
+  }
 })

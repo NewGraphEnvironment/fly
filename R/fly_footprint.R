@@ -403,8 +403,9 @@ fly_dem_sample <- function(dem, rects) {
   # extract() finding cells in C++. That took 0.13 s for the values and 0.17 s
   # for the count on one 1:60,000 frame of 211,601 cells, against 0.003 s for
   # rasterize() of the same polygon. terra::cells() costs what extract() does.
-  # `fun = mean` returned means up to 2.4e-11 away from the old code's, so it
-  # is not byte-identical to it, and the count would need a second call.
+  # `fun = mean` returned means as much as 2.4e-11 away from the old code's in
+  # a sample of 40 frames, so it is not byte-identical to it, and the count
+  # would need a second call.
   # rasterize() with touches = FALSE takes a cell by its centre, as extract()
   # does, and returns the cells in the order extract() returns them.
   # test-fly_footprint_dem_read.R holds elev, spread and coverage to the old
@@ -473,10 +474,11 @@ fly_dem_sample <- function(dem, rects) {
     vals <- if (!on_dem) NA_real_ else fly_dem_read(terra::crop(dem, ei), vi)
 
     # The template is rasterized as it is. Re-cropped as fly_dem_read() crops,
-    # crop() errored on 51 of 1,500 frames of an edge-on-centre sweep that drew
-    # every fifth frame under a cell across. As it is, its count matched the
-    # old extract on every frame of that sweep, on the bundled grid, the same
-    # DEM in lon/lat and a synthetic 30.45 m grid.
+    # crop() errored on 51 of 1,500 axis-aligned frames, each edge placed on a
+    # cell boundary, a cell centre or a quarter-cell between and every fifth
+    # frame under a cell across. As it is, its count matched the old extract
+    # on every one of those frames, on the bundled grid, the same DEM in
+    # lon/lat and a synthetic 30.45 m grid.
     expected <- length(fly_dem_centres(tmpl, vi))
     if (expected == 0L) {
       terra::values(tmpl) <- 1L

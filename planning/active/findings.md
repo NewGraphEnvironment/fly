@@ -135,6 +135,10 @@ The probe compared rasterize onto the crop itself with `extract(crop, v)`: 1,500
 
 Round 4 found that "an edge exactly on a row of cell centres" mis-described the trigger, one rewording after round 3 introduced it. Per the skill, the sentence was cut back to a conservative bound rather than reworded again: "some frames with an edge exactly on the cell grid". The sweeps are now described by how their code draws frames. The edge-on-grid exception was measured on the snapped-out crop only, so the amendment to fly#59's near-snap sentence at R/fly_footprint.R was reverted. All five copies of that sentence now say what fly#59 measured.
 
+## Code-check round 5 (2026-12-04)
+
+Round 5's enumeration found every sentence the round-4 fixes touched supported. One fixture gap: with seed 21, the edge-on-grid test's 300 lon/lat frames drew none where rasterize onto the crop differs from `extract()`, so its lon/lat half passed for nothing. Counts of differing frames per seed (bundled / lon/lat): 21: 2/0, 22: 3/2, 23: 4/1, 24: 1/3, 25: 0/2. The test now uses seed 22, and a separate block asserts the premise (at least one differing frame per grid). That block skips on CI, because whether a frame on the grid trips the difference depends on floating-point rounding, measured here on macOS arm64 only. "Up to 2.4e-11" is now stated as the maximum of a 40-frame sample.
+
 ## Errors Encountered
 
 | Error | Resolution |
