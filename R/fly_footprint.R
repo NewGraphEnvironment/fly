@@ -330,11 +330,42 @@ fly_dem_grid <- function(dem, geom) {
 }
 
 # Indices of the cells of `r` whose centres fall inside polygon `v`, in cell
-# order: the cells terra::extract() returns, in the order it returns them,
-# wherever there is at least one. Empty where the polygon covers no centre,
-# which is where extract() takes the touched cells instead (fly#113).
+# order, which is the rule and the order terra::extract() uses for a polygon
+# that covers at least one centre. Empty where it covers none (fly#113).
 fly_dem_centres <- function(r, v) {
   which(!is.na(terra::values(terra::rasterize(v, r), mat = FALSE)))
+}
+
+# The first layer's values under polygon `v` in the crop `cr`: the cells and the
+# order terra::extract(cr, v)[, 2] returns (fly#113).
+#
+# The cells are rasterized onto a window re-cropped from `cr` to the polygon's
+# own extent, snapped out, and not onto `cr` itself. The two windows cover the
+# same cells. But a crop's origin carries floating-point error, so where a
+# polygon edge lies exactly on a row or column of cell centres, rasterize() on
+# `cr` can take a cell extract() leaves out. On the bundled DEM's 30.45 m grid
+# that happened to 9 of 1,500 frames drawn with edges on centres, and to 7 of
+# 1,500 on the same DEM projected to lon/lat. On the re-cropped window it
+# happened to none of either.
+#
+# extract() is called only where rasterize() finds no cell. There the polygon
+# covers no cell centre, and extract() returns the cells it touches, or an NA
+# row where it touches none. Every frame where extract() takes touched cells
+# is one where rasterize() finds nothing, so handing those frames to extract()
+# changes nothing. The overlap test keeps crop() from erroring on a polygon
+# that misses `cr`: such a frame goes to extract(), which returns NA for it as
+# before.
+fly_dem_read <- function(cr, v) {
+  ev <- terra::ext(v)
+  ec <- terra::ext(cr)
+  if (ev[1] < ec[2] && ev[2] > ec[1] && ev[3] < ec[4] && ev[4] > ec[3]) {
+    win <- terra::crop(cr, ev, snap = "out")
+    hit <- fly_dem_centres(win, v)
+    if (length(hit) > 0L) {
+      return(terra::values(terra::subset(win, 1), mat = FALSE)[hit])
+    }
+  }
+  terra::extract(cr, v)[, 2]
 }
 
 # Mean ground elevation under each rectangle, with the fraction of the
@@ -375,17 +406,11 @@ fly_dem_sample <- function(dem, rects) {
   # `fun = mean` sums in a different order and moves the mean by ~1e-11, which
   # changes a footprint quoted to the centimetre. rasterize() with touches =
   # FALSE takes a cell by its centre, as extract() does, and returns the cells
-  # in the order extract() returns them. So values, mean, SD and both counts
-  # are identical, and test-fly_footprint_dem_read.R holds them to the old code
-  # byte for byte.
-  #
-  # The one place the two differ is where the polygon covers no cell centre.
-  # There extract() falls back to the cells the polygon touches, and
-  # rasterize() finds nothing. So "rasterize() found no cell" hands that frame
-  # to extract(), unchanged. Measured on 1,891 edge and sliver frames, that is
-  # exactly the set extract() handles by touch: every one of the 1,533 with no
-  # cell from rasterize() got rows from extract(), and the other 358 matched
-  # identically.
+  # in the order extract() returns them. test-fly_footprint_dem_read.R holds
+  # values, mean, SD and both counts to the old code byte for byte. Where a
+  # polygon covers no cell centre, the frame goes to extract() as before; see
+  # fly_dem_read() for that, and for why the values side rasterizes onto a
+  # re-cropped window.
   #
   # The denominator has to be counted the way the numerator is. extract() takes
   # a cell when its *centre* falls inside the polygon, so dividing by the
@@ -445,18 +470,13 @@ fly_dem_sample <- function(dem, rects) {
     ei <- terra::align(terra::ext(vi), dem, snap = "out")
     ed <- terra::ext(dem)
     on_dem <- ei[1] < ed[2] && ei[2] > ed[1] && ei[3] < ed[4] && ei[4] > ed[3]
-    vals <- NA_real_
-    if (on_dem) {
-      cr <- terra::crop(dem, ei)
-      hit <- fly_dem_centres(cr, vi)
-      vals <- if (length(hit) > 0L) {
-        # The first layer, as extract()[, 2] read it.
-        terra::values(terra::subset(cr, 1), mat = FALSE)[hit]
-      } else {
-        terra::extract(cr, vi)[, 2]
-      }
-    }
+    vals <- if (!on_dem) NA_real_ else fly_dem_read(terra::crop(dem, ei), vi)
 
+    # The template is rasterized as it is. Re-cropped as fly_dem_read() crops,
+    # crop() errored on 51 of 1,500 frames of an edge-on-centre sweep that drew
+    # every fifth frame under a cell across. As it is, its count matched the
+    # old extract on every frame of that sweep, on the bundled grid, the same
+    # DEM in lon/lat and a synthetic 30.45 m grid.
     expected <- length(fly_dem_centres(tmpl, vi))
     if (expected == 0L) {
       terra::values(tmpl) <- 1L

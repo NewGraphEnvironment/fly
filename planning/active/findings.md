@@ -49,9 +49,9 @@ One 1:60,000-sized frame (half-side 6,900 m, bearing 30), 211,601 cells:
 Probe by `Rscript -e`. Synthetic 10 x 10 DEM at 100 m. 3,000 rectangles drawn with sides 0.03 to 3 cells, bearings 0 or random, and centres placed near each edge, near corners or anywhere. After the `on_dem` extent guard, 1,891 reached a crop. On each, `extract(crop, v)[, 2]` was compared with `values(crop)[which(!is.na(values(rasterize(v, crop))))]`:
 
 - rasterize found >= 1 cell: 358 frames, values `identical()` on every one (0 mismatches).
-- rasterize found no cell: 1,533 frames, and `extract()` returned rows (its touched-cells fallback) on all 1,533.
+- rasterize found no cell: 1,533 frames, and `extract()` returned rows on all 1,533.
 
-So the fallback condition is exact on this sweep in both directions. The permanent test sweeps the hostile shapes (geographic CRS, anisotropic, multi-layer, centres on edges) against the verbatim reference.
+**Corrected after the Plan review (G2):** `extract()` always returns at least one row, an NA placeholder where the polygon touches nothing, so "returned rows" does not detect the touched-cells fallback. Measured with `small = TRUE` against `small = FALSE` over 871 frames on three grids, the review found the fallback fired only where rasterize found zero cells. Some zero-cell frames get the NA placeholder instead: rotated frames whose bbox overlaps the DEM while the polygon does not. The condition is safe (fallback ⊆ zero cells) but not "exact". The permanent test sweeps the hostile shapes (geographic CRS, anisotropic, multi-layer, centres on edges) against the verbatim reference.
 
 Phase 1 against the unchanged code: 22 parity expectations pass trivially (the reference is the code). `an interior frame is read without calling terra::extract()` fails, with 4 calls on 2 frames, which is the red test Phase 2 must turn green.
 
@@ -73,8 +73,25 @@ With no defect, 23 of 23 pass, and the structural test (no `extract()` on interi
 - Full `devtools::test()` (NOT_CRAN=true) on 119d670: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 5788 ]`, in 86 s.
 - `lintr::lint_package()` counted per file, linter and source line, on a worktree of origin/main and on the branch. The branch added three: a brace lint on `vals <- if (...) else {`, a multi-line `function(dp)` body in the test, and `expect_identical` unbound in a top-level test helper. All three were fixed (restructured; `testthat::` in the helper). The four lints left in `R/fly_footprint.R` are already on main.
 
+## Edge-on-centre parity: rasterize onto a re-cropped window (after the Plan review, 2026-12-04)
+
+Axis-aligned frames with each edge at `xmin + (i + {0, 0.25, 0.5}) * res`, 1,500 per grid, built in the DEM's own CRS. Compared with `extract(crop, v)[, 2]`, NaN and NA treated alike:
+
+| grid | rasterize onto the crop | rasterize onto `crop(crop, ext(v), snap = "out")` |
+|---|---|---|
+| bundled dem.tif (30.45109 m) | 9 differ, all 9 equal to a whole-DEM `extract()` | 0 |
+| the same DEM projected to EPSG:4326 | 7 differ, all equal to a whole-DEM `extract()` | 0 |
+| synthetic, 30.45109 m on the bundled origin | 0 | 0 |
+
+Template count, with every fifth frame under a cell across: `rasterize(v, tmpl)` matched the old template extract on all 1,500 of each grid. Rasterizing onto the re-cropped template made `crop()` error on 51, 39 and 51 frames. So the template is rasterized as it is.
+
+On one 1:60,000 frame the re-cropped window costs 0.0071 s against 0.0046 s for rasterizing onto the crop.
+
+Two errors in my own sweeps, not in the code: frames built with `fly_rectangles()` from a scalar half-side (only the first is built), and a fixed frame sized for the bundled grid used on the smaller lon/lat grid.
+
 ## Errors Encountered
 
 | Error | Resolution |
 |-------|------------|
+| Timing script built 18 of 19 synthetic frames empty: `fly_rectangles()` takes one half-side per frame, and a scalar builds only the first | `rep(side / 2, 19)`, and the script asserts no empty geometry |
 | `dem_read_frames()` drew `NaN` centres on the 60 x 40 anisotropic grid: an interior frame up to 60 cells wide does not fit, so `runif(e1 + w, e2 - w)` had min > max | Cap `w` at 0.3 of the extent |

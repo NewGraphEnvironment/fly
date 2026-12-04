@@ -1,7 +1,8 @@
 # fly#113. fly_dem_sample() takes the cells under each footprint from
 # terra::rasterize() rather than from two terra::extract() calls per frame. That is
-# about 40 times faster and must change nothing, so every test here compares it with
-# the implementation it replaced, byte for byte, and never with a tolerance.
+# faster (data-raw/dem_measure-sample_speed.R) and must change nothing, so every test
+# here compares it with the implementation it replaced, byte for byte, and never with
+# a tolerance.
 # fly_footprint() quotes footprints to the centimetre, so a last-bit change in a mean
 # elevation is a change in output.
 #
@@ -238,4 +239,86 @@ test_that("an interior frame is read without calling terra::extract()", {
   got <- fly_dem_sample(dem, rects)
   expect_true(all(got$covered == 1))
   expect_identical(calls, 0L)
+})
+
+# Axis-aligned frames whose edges sit on rows and columns of cell centres, drawn on the
+# grid of `dem` itself, so the coordinates carry that grid's floating-point origin.
+dem_read_on_centres <- function(dem, n, seed) {
+  e <- terra::ext(dem)
+  rs <- terra::res(dem)
+  withr::with_seed(seed, lapply(seq_len(n), function(k) {
+    i <- sample(50:(terra::ncol(dem) - 100), 1)
+    j <- sample(50:(terra::nrow(dem) - 100), 1)
+    wh <- sample(1:80, 2)
+    off <- sample(c(0, 0.25, 0.5), 4, replace = TRUE)
+    x <- e[1] + (c(i, i + wh[1]) + off[1:2]) * rs[1]
+    y <- e[3] + (c(j, j + wh[2]) + off[3:4]) * rs[2]
+    sf::st_polygon(list(rbind(c(x[1], y[1]), c(x[2], y[1]), c(x[2], y[2]),
+                              c(x[1], y[2]), c(x[1], y[1]))))
+  }))
+}
+
+test_that("edges on cell centres match extract() on a non-integer and a lon/lat grid", {
+  skip_if_no_terra()
+  # Code-check, Plan review of fly#113. The integer grid above cannot reach this: there
+  # every coordinate is exact. On the bundled DEM's 30.45 m grid, and on that DEM in
+  # lon/lat, a crop's origin carries floating-point error, and rasterize() onto the
+  # crop took a cell extract() left out on 9 and 7 of 1,500 such frames. The frames
+  # are built in the DEM's own CRS, so they reach fly_dem_sample() untransformed.
+  dem <- terra::rast(testdata_path("dem.tif"))
+  geo <- terra::project(dem, "EPSG:4326")
+  for (d in list(dem, geo)) {
+    crs <- sf::st_crs(terra::crs(d))
+    rects <- sf::st_sfc(dem_read_on_centres(d, 300, 21), crs = crs)
+    expect_dem_read_parity(d, rects)
+  }
+})
+
+test_that("the values come back in extract()'s order, not only with its mean", {
+  skip_if_no_terra()
+  # mean() and sd() see order only through rounding, and on a platform that sums in
+  # long double they may not see it at all. Values unique per cell make order visible
+  # directly. NaN (from a projected DEM) and NA are both missing, so compare is.na().
+  dem <- dem_read_dem(200, 150, 30)
+  terra::values(dem) <- seq_len(terra::ncell(dem)) + 0.5
+  rects <- sf::st_sfc(dem_read_frames(dem, n = 40, seed = 8), crs = 3005)
+  for (i in seq_along(rects)) {
+    vi <- terra::vect(rects[i])
+    ei <- terra::align(terra::ext(vi), dem, snap = "out")
+    ed <- terra::ext(dem)
+    if (!(ei[1] < ed[2] && ei[2] > ed[1] && ei[3] < ed[4] && ei[4] > ed[3])) next
+    cr <- terra::crop(dem, ei)
+    got <- fly_dem_read(cr, vi)
+    want <- terra::extract(cr, vi)[, 2]
+    got[is.na(got)] <- NA_real_
+    want[is.na(want)] <- NA_real_
+    expect_identical(got, want)
+  }
+})
+
+test_that("frames that enclose the DEM, miss it diagonally, or overlap under a cell match", {
+  skip_if_no_terra()
+  dem <- dem_read_dem(100, 80, 30)
+  e <- terra::ext(dem)
+  rx <- terra::res(dem)[1]
+  w <- 900
+  # A square turned 45 degrees off the north-east corner: its bounding box overlaps the
+  # DEM, the polygon does not, and extract() returns its NA placeholder row there.
+  off <- w / sqrt(2) / 2 + w / 2 * 0.6
+  rects <- sf::st_sfc(c(
+    list(dem_read_rect(mean(e[1:2]), mean(e[3:4]), 5 * (e[2] - e[1]), 5 * (e[4] - e[3]), 10),
+         dem_read_rect(e[2] + off, e[4] + off, w, w, 45)),
+    # overlaps 0.5 to 1 cell deep, so it does cover a row of centres: the far side of
+    # the fallback boundary
+    lapply(seq(0.55, 0.95, length.out = 5), function(dp) {
+      dem_read_rect(e[2] + w / 2 - dp * rx, mean(e[3:4]), w)
+    })
+  ), crs = 3005)
+  bb <- sf::st_bbox(rects[2])
+  expect_true(bb[["xmin"]] < e[2] && bb[["ymin"]] < e[4])
+  expect_false(sf::st_intersects(rects[2], sf::st_as_sfc(sf::st_bbox(dem)), sparse = FALSE)[1, 1])
+  ref <- ref_dem_sample(dem, rects)
+  expect_true(is.na(ref$elev[2]))
+  expect_true(all(ref$covered[3:7] > 0))
+  expect_identical(fly_dem_sample(dem, rects), ref)
 })
