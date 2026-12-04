@@ -1,5 +1,29 @@
 # Changelog
 
+## fly (development version)
+
+- **`fly_footprint(dem =)` is about ten times faster on large frames,
+  with identical output**
+  ([\#113](https://github.com/NewGraphEnvironment/fly/issues/113)). The
+  cells under each footprint now come from
+  [`terra::rasterize()`](https://rspatial.github.io/terra/reference/rasterize.html)
+  rather than two
+  [`terra::extract()`](https://rspatial.github.io/terra/reference/extract.html)
+  calls per frame. On 19 frames at 1:60,000 over a 30 m DEM,
+  [`fly_footprint()`](https://newgraphenvironment.github.io/fly/reference/fly_footprint.md)
+  took about 1 s where it took about 10 s, with the DEM held in memory
+  or read from a GeoTIFF on disk. Against MRDEM-30 over `/vsicurl/` only
+  the 20 smaller bundled frames were timed, and there the network set
+  the time: two runs disagreed on which version was faster. A test holds
+  every elevation, spread and coverage to the previous code byte for
+  byte.
+  [`fly_georef()`](https://newgraphenvironment.github.io/fly/reference/fly_georef.md)
+  sizes footprints through
+  [`fly_footprint()`](https://newgraphenvironment.github.io/fly/reference/fly_footprint.md)
+  before it warps, so that step gets the same saving.
+  `data-raw/dem_measure-sample_speed.R` produces the timings; the edge
+  cases are in `inst/notes/terrain-correction.md`.
+
 ## fly 0.24.1 (2026-10-17)
 
 - **The README says what fly does in plain words, and shows real

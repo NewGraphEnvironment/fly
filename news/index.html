@@ -36,6 +36,11 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="fly-development-version">fly (development version)<a class="anchor" aria-label="anchor" href="#fly-development-version"></a></h2>
+<ul><li>
+<strong><code>fly_footprint(dem =)</code> is about ten times faster on large frames, with identical output</strong> (<a href="https://github.com/NewGraphEnvironment/fly/issues/113" class="external-link">#113</a>). The cells under each footprint now come from <code><a href="https://rspatial.github.io/terra/reference/rasterize.html" class="external-link">terra::rasterize()</a></code> rather than two <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">terra::extract()</a></code> calls per frame. On 19 frames at 1:60,000 over a 30 m DEM, <code><a href="../reference/fly_footprint.html">fly_footprint()</a></code> took about 1 s where it took about 10 s, with the DEM held in memory or read from a GeoTIFF on disk. Against MRDEM-30 over <code>/vsicurl/</code> only the 20 smaller bundled frames were timed, and there the network set the time: two runs disagreed on which version was faster. A test holds every elevation, spread and coverage to the previous code byte for byte. <code><a href="../reference/fly_georef.html">fly_georef()</a></code> sizes footprints through <code><a href="../reference/fly_footprint.html">fly_footprint()</a></code> before it warps, so that step gets the same saving. <code>data-raw/dem_measure-sample_speed.R</code> produces the timings; the edge cases are in <code>inst/notes/terrain-correction.md</code>.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.24.1" id="fly-0241-2026-10-17">fly 0.24.1 (2026-10-17)<a class="anchor" aria-label="anchor" href="#fly-0241-2026-10-17"></a></h2>
 <ul><li>
 <strong>The README says what fly does in plain words, and shows real airphotos</strong> (<a href="https://github.com/NewGraphEnvironment/fly/issues/104" class="external-link">#104</a>). No code change.
