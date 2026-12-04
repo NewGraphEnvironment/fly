@@ -114,6 +114,14 @@ Round 1 found that the remote case's "areas identical" check compared an empty f
 - B: old 2.12 s, new 0.73 s, 2.9x. Identical.
 - C: old 13.09 s, new 16.29 s. Identical. That reverses the earlier run's 10.16 s against 8.19 s, so the remote timing is network noise.
 
+## Timing with the DEM on disk (after code-check round 3, run 16:58Z)
+
+Round 3 found that case (a)'s DEM is held in memory, so "local DEM" overstated it. The script now also writes that DEM to a tiled DEFLATE GeoTIFF and reads it from disk (`inMemory()` FALSE, asserted).
+
+- A: `fly_dem_sample()` old 5.21 s, new 0.57 s, 9.1x. `fly_footprint()` in memory: old 10.33 s, new 0.91 s, 11.4x. From disk: old 10.36 s, new 1.13 s, 9.2x. All identical.
+- B: old 2.59 s, new 0.71 s, 3.6x. Identical.
+- Across the runs today the same case moved about 20% (in memory: 9.45, 9.69, 10.33 s old), so prose quotes "about 10 s to about 1 s".
+
 ## Errors Encountered
 
 | Error | Resolution |

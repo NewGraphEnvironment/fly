@@ -1,10 +1,9 @@
 # fly#113. fly_dem_sample() takes the cells under each footprint from
 # terra::rasterize() rather than from two terra::extract() calls per frame. That is
-# faster (data-raw/dem_measure-sample_speed.R) and must change nothing, so every test
-# here compares it with the implementation it replaced, byte for byte, and never with
-# a tolerance.
-# fly_footprint() quotes footprints to the centimetre, so a last-bit change in a mean
-# elevation is a change in output.
+# faster (data-raw/dem_measure-sample_speed.R) and must change nothing, so each parity
+# test here compares it with the implementation it replaced, byte for byte, and never with
+# a tolerance: the guarantee is no change in output at all, and a tolerance would pass a
+# different set of cells whose mean happened to land close.
 #
 # `ref_dem_sample()` is fly_dem_sample() as it stood at 327e34a (fly 0.24.1): the code
 # copied verbatim, with its comments left out. Do not "update" it to follow the code.
@@ -58,8 +57,7 @@ dem_read_rect <- function(x0, y0, w, h = w, b = 0) {
   sf::st_polygon(list(xy))
 }
 
-# A synthetic DEM with a hole of NA cells in it, so `covered` is tested below 1 inside
-# the extent as well as at the edge.
+# A synthetic DEM with a hole of NA cells in it.
 dem_read_dem <- function(nc, nr, rx, ry = rx, x0 = 1e6, y0 = 1e6, seed = 1) {
   d <- terra::rast(nrows = nr, ncols = nc, xmin = x0, xmax = x0 + nc * rx,
                    ymin = y0, ymax = y0 + nr * ry, crs = "EPSG:3005")
@@ -115,9 +113,9 @@ test_that("the DEM read matches the extract() it replaced on the bundled frames"
 
 test_that("the DEM read matches extract() at two resolutions and on anisotropic cells", {
   skip_if_no_terra()
-  # Each grid with frames of every kind, and the premise checked: the fallback cases
-  # (overlap covering no cell centre) and frames off the DEM must actually be drawn,
-  # or the parity says nothing about them.
+  # Each grid with frames of every kind, and the premise checked: partial and full
+  # coverage, and frames left with no elevation, must actually be drawn, or the parity
+  # says nothing about them. The touched-cells fallback has its own test below.
   grids <- list(
     dem_read_dem(400, 300, 30),
     dem_read_dem(120, 90, 100, seed = 3),
@@ -128,6 +126,7 @@ test_that("the DEM read matches extract() at two resolutions and on anisotropic 
     ref <- ref_dem_sample(dem, rects)
     expect_true(any(ref$covered > 0 & ref$covered < 1, na.rm = TRUE))
     expect_true(any(ref$covered == 1, na.rm = TRUE))
+    expect_true(any(is.na(ref$elev)))
     expect_identical(fly_dem_sample(dem, rects), ref)
   }
 })
@@ -260,11 +259,11 @@ dem_read_on_centres <- function(dem, n, seed) {
 
 test_that("edges on cell centres match extract() on a non-integer and a lon/lat grid", {
   skip_if_no_terra()
-  # Code-check, Plan review of fly#113. The integer grid above cannot reach this: there
-  # every coordinate is exact. On the bundled DEM's 30.45 m grid, and on that DEM in
-  # lon/lat, a crop's origin carries floating-point error, and rasterize() onto the
-  # crop took a cell extract() left out on 9 and 7 of 1,500 such frames. The frames
-  # are built in the DEM's own CRS, so they reach fly_dem_sample() untransformed.
+  # Plan review of fly#113. The integer grid above did not reach this. On the bundled
+  # DEM's 30.45 m grid, and on that DEM in lon/lat, rasterize() onto the crop itself
+  # picked a different set of cells from extract() on 9 and 7 of 1,500 such frames.
+  # The frames are built in the DEM's own CRS, so they reach fly_dem_sample()
+  # untransformed.
   dem <- terra::rast(testdata_path("dem.tif"))
   geo <- terra::project(dem, "EPSG:4326")
   for (d in list(dem, geo)) {

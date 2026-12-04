@@ -15,7 +15,7 @@
 #
 #   (a) a synthetic 3574 x 3059 DEM at 30 m, the size of the crop fly#113 profiled,
 #       with 19 frames at 1:60,000 along one line at 60% overlap; fly_dem_sample()
-#       alone, and its two passes are what fly_footprint() pays
+#       alone, then fly_footprint() with the DEM in memory and from a GeoTIFF on disk
 #   (b) the 20 bundled frames on inst/testdata/dem.tif, through fly_footprint()
 #   (c) FLY_SPEED_REMOTE=1 adds the bundled frames against MRDEM-30 over /vsicurl/,
 #       one fresh R process per implementation so the GDAL block cache cannot carry
@@ -127,8 +127,20 @@ old_a2 <- time_with(old_dem_sample, suppressWarnings(fly_footprint(centroids_a, 
 new_a2 <- time_with(new_dem_sample, suppressWarnings(fly_footprint(centroids_a, dem = dem_a)))
 stopifnot(identical(old_a2$result, new_a2$result))
 stopifnot(all(new_a2$result$footprint_terrain == "dem_agl"))
-cat(sprintf("A fly_footprint, the same 19 frames: old %.2f s, new %.2f s, %.1fx; identical TRUE\n",
+cat(sprintf("A fly_footprint, the same 19 frames, DEM in memory: old %.2f s, new %.2f s, %.1fx; identical TRUE\n",
             old_a2$secs, new_a2$secs, old_a2$secs / new_a2$secs))
+
+# The same DEM read from a tiled, compressed GeoTIFF on local disk rather than held in memory.
+dem_file <- tempfile(fileext = ".tif")
+terra::writeRaster(dem_a, dem_file, gdal = c("TILED=YES", "COMPRESS=DEFLATE"))
+dem_af <- terra::rast(dem_file)
+stopifnot(!terra::inMemory(dem_af))
+old_a3 <- time_with(old_dem_sample, suppressWarnings(fly_footprint(centroids_a, dem = dem_af)))
+new_a3 <- time_with(new_dem_sample, suppressWarnings(fly_footprint(centroids_a, dem = dem_af)))
+stopifnot(identical(old_a3$result, new_a3$result))
+cat(sprintf(paste("A fly_footprint, the same 19 frames, DEM from a GeoTIFF on disk:",
+                  "old %.2f s, new %.2f s, %.1fx; identical TRUE\n"),
+            old_a3$secs, new_a3$secs, old_a3$secs / new_a3$secs))
 
 # (b) ---------------------------------------------------------------------------------
 dem_b <- terra::rast(system.file("testdata", "dem.tif", package = "fly"))
