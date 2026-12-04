@@ -79,9 +79,11 @@ Axis-aligned frames with each edge at `xmin + (i + {0, 0.25, 0.5}) * res`, 1,500
 
 | grid | rasterize onto the crop | rasterize onto `crop(crop, ext(v), snap = "out")` |
 |---|---|---|
-| bundled dem.tif (30.45109 m) | 9 differ, all 9 equal to a whole-DEM `extract()` | 0 |
-| the same DEM projected to EPSG:4326 | 7 differ, all equal to a whole-DEM `extract()` | 0 |
-| synthetic, 30.45109 m on the bundled origin | 0 | 0 |
+| bundled dem.tif (30.45109 m) | 9 differ | 0 |
+| the same DEM projected to EPSG:4326 | 7 differ | 0 |
+| synthetic, 30.45109 m on the bundled origin | 0 (400-frame sweep) | 0 (400-frame sweep) |
+
+The whole-DEM check came from a separate sweep: 400 frames per grid, seed 7, each edge on a boundary or a centre (offset 0 or 0.5). There rasterize onto the crop differed on 9 (bundled), 6 (lon/lat) and 0 (synthetic), and every differing frame matched `extract(dem, v)` on the whole DEM, which the old windowed read did not. The 1,500-frame sweep (seed 11, offsets 0, 0.25 or 0.5) did not run the whole-DEM check. A first count on lon/lat showed 230 differences, which was NaN against NA, not cells; the counts above treat NaN and NA alike.
 
 Template count, with every fifth frame under a cell across: `rasterize(v, tmpl)` matched the old template extract on all 1,500 of each grid. Rasterizing onto the re-cropped template made `crop()` error on 51, 39 and 51 frames. So the template is rasterized as it is.
 

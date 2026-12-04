@@ -206,18 +206,20 @@ set the time, and the two runs disagreed on which version was faster. Large fram
 
 **Three nearby forms were measured and not used.**
 - **`terra::cells()`** took as long as `extract()`: 0.12 s against 0.13 s on the same frame.
-- **`extract(fun = mean)`** is fast, but its means were up to 2.4e-11 away from the old code's. That is far below a centimetre of footprint, but it is not byte-identical to the old
-  code, which is the guarantee kept here, and the coverage numerator needs a count besides.
+- **`extract(fun = mean)`** is fast, but its means were up to 2.4e-11 away from the old code's.
+  That is far below a centimetre of footprint, but it is not byte-identical to the old code,
+  which is the guarantee kept here, and the coverage numerator needs a count besides.
 - **Rasterizing onto the crop itself**, the first version shipped on the branch. Over 1,500
   axis-aligned frames per grid, with each edge placed at random on a cell boundary, a cell centre
-  or a quarter-cell between, it picked a different set of cells from `extract()` on 9 on the bundled DEM's 30.45 m grid and 7 on that
-  DEM in lon/lat. Why the crop and the re-cropped window differ there was not established.
-  Each of those matched a whole-DEM `extract()`, so on those frames it was the old read that
-  departed from fly#59's oracle. The point was parity, though, so the values are rasterized onto
-  the crop re-cropped to the polygon's own extent, snapped out. That differed on none of the
-  3,000. A frame drawn from catalogue coordinates through `st_transform()` and trigonometry is
-  very unlikely to put an edge exactly on a centre, so this is about the guarantee more than
-  about real frames.
+  or a quarter-cell between, it picked a different set of cells from `extract()` on 9 on the
+  bundled DEM's 30.45 m grid and 7 on that DEM in lon/lat. Why the crop and the re-cropped window
+  differ there was not established. In a separate sweep of 400 frames per grid, each edge on a
+  boundary or a centre, the frames where the two differed (9 and 6) all matched a whole-DEM
+  `extract()`, so on those it was the old read that departed from fly#59's oracle. The point was
+  parity, though, so the values are rasterized onto the crop re-cropped to the polygon's own
+  extent, snapped out. In the 1,500-frame sweep that differed on none of the 3,000. A frame drawn
+  from catalogue coordinates through `st_transform()` and trigonometry is very unlikely to put an
+  edge exactly on the cell grid, so this is about the guarantee more than about real frames.
 
 **Where `rasterize()` finds no cell, the frame still goes to `extract()`.** There the polygon
 covers no cell centre, and `extract()` either takes the cells it touches, which is fly#59's
@@ -231,7 +233,8 @@ re-cropping it made `crop()` error on 51 of 1,500.
 `test-fly_footprint_dem_read.R` holds the parity, not the rates above, which come from probes
 recorded in fly#113's archived planning findings. It keeps the old `fly_dem_sample()` verbatim as
 an oracle and compares with `expect_identical()` over the hostile shapes this note lists, plus
-edges on centres on the non-integer and lon/lat grids, and the order of the values themselves.
+edges on the cell grid of the non-integer and lon/lat grids, and the order of the values
+themselves.
 On a platform that sums in long double, `mean()` alone might not see a change of order.
 
 ## `flying_height` is held against the scale before it is believed (fly#54)
