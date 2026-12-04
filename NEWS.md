@@ -1,6 +1,10 @@
-# fly (development version)
+# fly 0.24.2 (2026-12-04)
 
 - **`fly_footprint(dem =)` is about ten times faster on large frames, with identical output** ([#113](https://github.com/NewGraphEnvironment/fly/issues/113)). The cells under each footprint now come from `terra::rasterize()` rather than two `terra::extract()` calls per frame. On 19 frames at 1:60,000 over a 30 m DEM, `fly_footprint()` took about 1 s where it took about 10 s, with the DEM held in memory or read from a GeoTIFF on disk. Against MRDEM-30 over `/vsicurl/` only the 20 smaller bundled frames were timed, and there the network set the time: two runs disagreed on which version was faster. A test holds every elevation, spread and coverage to the previous code byte for byte. `fly_georef()` sizes footprints through `fly_footprint()` before it warps, so that step gets the same saving. `data-raw/dem_measure-sample_speed.R` produces the timings; the edge cases are in `inst/notes/terrain-correction.md`.
+- **`citation("fly")` carries the package's Zenodo concept DOI**, the one that resolves to every archived release. It is read from `Config/DOI` in `DESCRIPTION`, and `CITATION.cff` carries it too.
+- **The built package no longer ships `CITATION.cff`**, which `R CMD check` noted as a non-standard top-level file.
+- **The README's Ecosystem table is rendered from the shared registry**, so each sibling package reads the same in every README and links its published site.
+- References that pointed at repositories outside public view, in the changelog and a test comment, are written in words.
 
 # fly 0.24.1 (2026-10-17)
 
