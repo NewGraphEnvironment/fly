@@ -195,9 +195,9 @@ new, and stops unless the outputs are `identical()` (terra 1.9.46, GDAL 3.8.5, 2
 
 Against MRDEM-30 over `/vsicurl/`, the script also runs `fly_footprint()` on the 20 bundled frames,
 one fresh process per implementation, and checks the two results are `identical()`. Two runs
-gave 10.16 s old against 8.19 s new, then 13.09 s against 16.29 s. There the network sets the
-time, and the change is lost in its variation. The gain is where the DEM is local and the frames
-are large, since that is where extract()'s cost grew with frame area.
+gave 10.16 s old against 8.19 s new, then 13.09 s against 16.29 s. On those frames the network
+set the time, and the two runs disagreed on which version was faster. Large frames over
+`/vsicurl/` were not timed.
 
 **Three nearby forms were measured and not used.**
 - **`terra::cells()`** costs what `extract()` costs, since it is the same cell finding.
