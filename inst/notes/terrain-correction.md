@@ -175,6 +175,58 @@ footprint spans many cells, and on the bundled DEM the NA edge collar makes both
 `no_dem_coverage` — so it is recorded as the boundary of the claim rather than as a live
 defect.
 
+### The cells come from `rasterize()`, not `extract()` (fly#113)
+
+Windowing fixed the read, but not the counting. Once each frame was read through its own window,
+almost all of `fly_footprint()`'s remaining time with a DEM was `terra::extract()` finding cells
+in C++. `Rprof` put 97.5% of an extract's time in `.External`, and about 2% in building the data
+frame it returns. Each frame paid this twice: once for the values on the crop, once for the count
+on a template of 1s. `terra::rasterize()` of the same polygon onto the same window finds the same
+cells, by centre and in the same order, in a few milliseconds.
+
+`data-raw/dem_measure-sample_speed.R` times the old code, read from git at `327e34a`, against the
+new, and stops unless the outputs are `identical()` (terra 1.9.46, GDAL 3.8.5, 2026-12-04):
+
+| case | old | new |
+|---|---|---|
+| `fly_dem_sample()`, 19 frames at 1:60,000 (209,031 cells each) on a synthetic 3574 x 3059 DEM at 30 m | 4.77 s | 0.40 s |
+| `fly_footprint()` on the same 19 frames, two DEM passes | 9.45 s | 0.72 s |
+| `fly_footprint()` on the 20 bundled frames and `dem.tif` | 2.10 s | 0.72 s |
+| `fly_footprint()` on the 20 bundled frames against MRDEM-30 over `/vsicurl/`, one fresh process each | 10.16 s | 8.19 s |
+
+Over the network, the read dominates and the gain is small. It is large where the DEM is local
+and the frames are large, which is where the count grew with frame area.
+
+**Three nearby forms were measured and not used.**
+- **`terra::cells()`** costs what `extract()` costs, since it is the same cell finding.
+- **`extract(fun = mean)`** is fast, but sums in a different order, and it moved the mean by up to
+  2.4e-11. A footprint is quoted to the centimetre, so that is an output change, and the coverage
+  numerator needs a count besides.
+- **Rasterizing onto the crop itself**, the first version shipped on the branch. Where a frame
+  edge lies exactly on a row of cell centres, the crop's floating-point origin can let
+  `rasterize()` take a cell `extract()` leaves out. Over 1,500 frames per grid drawn with edges
+  on centres, it differed on 9 on the bundled DEM's 30.45 m grid and 7 on that DEM in lon/lat.
+  Each of those matched a whole-DEM `extract()`, so on those frames it was the old read that
+  departed from fly#59's oracle. The point was parity, though, so the values are rasterized onto
+  the crop re-cropped to the polygon's own extent, snapped out. That differed on none of the
+  3,000. A frame drawn from catalogue coordinates through `st_transform()` and trigonometry is
+  very unlikely to put an edge exactly on a centre, so this is about the guarantee more than
+  about real frames.
+
+**Where `rasterize()` finds no cell, the frame still goes to `extract()`.** There the polygon
+covers no cell centre, and `extract()` either takes the cells it touches, which is fly#59's
+conditional parity above, or returns its NA row where it touches none. Every frame where
+`extract()` took touched cells was one where `rasterize()` found nothing. The converse does not
+hold: a rotated frame whose bounding box overlaps the DEM while the polygon does not also finds
+nothing, and it gets `extract()`'s NA row exactly as before. The template is rasterized as it
+is, not re-cropped. Its count matched the old extract on every frame of those sweeps, and
+re-cropping it made `crop()` error on 51 of 1,500.
+
+`test-fly_footprint_dem_read.R` holds all of this. It keeps the old `fly_dem_sample()` verbatim
+as an oracle and compares with `expect_identical()` over the hostile shapes this note lists, plus
+edges on centres on the non-integer and lon/lat grids, and the order of the values themselves.
+On a platform that sums in long double, `mean()` alone might not see a change of order.
+
 ## `flying_height` is held against the scale before it is believed (fly#54)
 
 The DEM route sizes a frame from `flying_height - terrain`, so it inherits whatever is wrong

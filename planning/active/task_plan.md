@@ -88,14 +88,14 @@ Over 60 random rotated frames, 10 m to 7 km half-side:
 
 ## Phase 3: Measure and document
 
-- [ ] `data-raw/dem_measure-sample_speed.R` writes nothing. It loads the old `fly_dem_sample` from `git show 327e34a:R/fly_footprint.R` and the new one from the source tree, and times both on:
+- [x] `data-raw/dem_measure-sample_speed.R` writes nothing. It loads the old `fly_dem_sample` from `git show 327e34a:R/fly_footprint.R` and the new one from the source tree, and times both on:
   - (a) the synthetic 3574 x 3059 30 m DEM with 19 frames at 1:60,000;
   - (b) the bundled 20 frames;
   - (c) optionally, with `FLY_SPEED_REMOTE=1`, MRDEM-30 over `/vsicurl/`, one fresh process per form.
 
   It prints a producer line for every figure quoted and checks parity on what it timed.
-- [ ] `inst/notes/terrain-correction.md`: add a fly#113 paragraph under "The DEM is read through one window per frame". It says why `rasterize()` and not `fun = mean` or `cells()`, gives the parity and its condition, and quotes figures from the script.
-- [ ] `NEWS.md` under a development heading. `CLAUDE.md`: amend the fly#59 DEM-read key decision with one line on fly#113. Check the roxygen in `fly_footprint()`'s Terrain section for any mention of `extract()`.
+- [x] `inst/notes/terrain-correction.md`: add a fly#113 paragraph under "The DEM is read through one window per frame". It says why `rasterize()` and not `fun = mean` or `cells()`, gives the parity and its condition, and quotes figures from the script.
+- [x] `NEWS.md` under a development heading. `CLAUDE.md`: amend the fly#59 DEM-read key decision with one line on fly#113. Check the roxygen in `fly_footprint()`'s Terrain section for any mention of `extract()`.
 
 ## Validation
 

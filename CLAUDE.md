@@ -270,6 +270,14 @@ identical `elev` and `covered` over off-DEM, truncating, geographic-CRS, multi-l
 anisotropic shapes — **wherever the frame covers at least one cell centre**, which is the
 condition the note states and bounds. Read `inst/notes/terrain-correction.md`
 
+- **The cells under a footprint come from `terra::rasterize()`, held byte for byte to the
+`extract()` code it replaced** (fly#113) — 13x on `fly_footprint()` for 19 frames at 1:60,000 on a
+local DEM. The values are rasterized onto the crop **re-cropped to the polygon's own extent**,
+not onto the crop: where an edge lies exactly on a row of cell centres, the crop's float origin
+moved cells on 9 of 1,500 frames on the bundled grid. A polygon covering no centre still goes to
+`extract()`. `test-fly_footprint_dem_read.R` keeps the old function verbatim as its oracle; do
+not update it to follow the code. Read `inst/notes/terrain-correction.md`
+
 - **Partial DEM coverage costs the elevation bias over the height above ground, and
 `dem_coverage` alone cannot tell you how much** (v0.14.0, #58) — 11,520 truncations of 120
 real frames, cut from eight directions at eight depths and compared against each frame's

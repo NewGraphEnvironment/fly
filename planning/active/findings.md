@@ -89,6 +89,23 @@ On one 1:60,000 frame the re-cropped window costs 0.0071 s against 0.0046 s for 
 
 Two errors in my own sweeps, not in the code: frames built with `fly_rectangles()` from a scalar half-side (only the first is built), and a fixed frame sized for the bundled grid used on the smaller lon/lat grid.
 
+## Fallback ⊆ zero rasterize cells, re-measured on the shipped window (2026-12-04)
+
+The review's G2 detector: touched-cells fallback = `extract(cells = TRUE, small = TRUE)$cell` differs from `small = FALSE`. Zero cells = `fly_dem_centres()` on `crop(cr, ext(v), snap = "out")`. 1,500 draws per grid (sides 0.03 to 3 cells, edges, corners, interior), kept where the extent guard passes:
+
+| grid | frames | fallback, cells > 0 | fallback, zero cells | zero cells, no fallback (NA row) |
+|---|---|---|---|---|
+| 100 m projected | 1,095 | 0 | 450 | 34 |
+| 120 x 30 m anisotropic | 1,068 | 0 | 439 | 45 |
+| 1/1200 degree geographic | 1,095 | 0 | 456 | 33 |
+
+## Timing (data-raw/dem_measure-sample_speed.R, FLY_SPEED_REMOTE=1, run 16:23Z)
+
+- A: `fly_dem_sample()`, 19 frames at 1:60,000, 209,031 cells each: old 4.77 s, new 0.40 s, 12.0x, identical.
+- A: `fly_footprint()` on the same 19 frames: old 9.45 s, new 0.72 s, 13.0x, identical.
+- B: `fly_footprint()`, 20 bundled frames on dem.tif: old 2.10 s, new 0.72 s, 2.9x, identical. An earlier run, rasterizing onto the crop itself, gave 3.6x.
+- C: `fly_footprint()`, 20 bundled frames on MRDEM-30 over `/vsicurl/`, one fresh process each: old 10.16 s, new 8.19 s; areas identical.
+
 ## Errors Encountered
 
 | Error | Resolution |
