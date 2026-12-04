@@ -42,7 +42,7 @@ One 1:60,000-sized frame (half-side 6,900 m, bearing 30), 211,601 cells:
 - `extract(crop, v)` 0.126 s; template `values<-` + `extract` 0.165 s; `cells(crop, v)` 0.119 s; `rasterize(v, crop)` 0.003 s.
 - `Rprof` over 4 extracts: 97.5% self time in `.External` (C++ cell finding), ~2.5% in `data.frame`.
 - 60 random frames (half-side 10-7,000 m, any bearing): `values(crop)[which(!is.na(values(rasterize(v, crop))))]` identical() to `extract(crop, v)[, 2]`; mean and sd identical(); rasterize template count == extract template count.
-- `extract(fun = mean, na.rm = TRUE)` differs from `mean(extract(...))` by up to ~2.4e-11 (summation order).
+- `extract(fun = mean, na.rm = TRUE)` against `mean(extract(...))`, on a second probe of 40 random frames (set.seed(2), half-side 10-7,000 m, any bearing): the differences ranged from -2.376e-11 to 1.671e-11, so as much as 2.4e-11. No cause was measured.
 
 ## Is "rasterize() finds no cell" exactly extract()'s touched fallback? (Phase 1, 2026-12-04)
 
@@ -138,6 +138,16 @@ Round 4 found that "an edge exactly on a row of cell centres" mis-described the 
 ## Code-check round 5 (2026-12-04)
 
 Round 5's enumeration found every sentence the round-4 fixes touched supported. One fixture gap: with seed 21, the edge-on-grid test's 300 lon/lat frames drew none where rasterize onto the crop differs from `extract()`, so its lon/lat half passed for nothing. Counts of differing frames per seed (bundled / lon/lat): 21: 2/0, 22: 3/2, 23: 4/1, 24: 1/3, 25: 0/2. The test now uses seed 22, and a separate block asserts the premise (at least one differing frame per grid). That block skips on CI, because whether a frame on the grid trips the difference depends on floating-point rounding, measured here on macOS arm64 only. "Up to 2.4e-11" is now stated as the maximum of a 40-frame sample.
+
+## Code-check round 6 (2026-12-04)
+
+Round 6 found that round 5's premise block counted frames whose raw value vectors differ, while the parity test sees only elev, spread and coverage. A frame whose difference sits only in NA cells passed the premise and moved no output. Under seed 23 that let the premise pass while the lon/lat parity test stayed blind. The premise now compares mean, SD and non-NA count. Recounted per seed (bundled / lon/lat): 21: 1/0, 22: 2/2, 23: 3/0, 24: 1/3, 25: 0/2.
+
+Checked in scratch worktrees:
+- with the first version restored (R/fly_footprint.R at 119d670), the edge-on-grid parity test fails twice under seed 22, once per grid;
+- with seed 23, the premise test fails.
+
+Round 6 also found "a sample of 40 frames" with no producer here. It was the second plan-mode probe (`sapply(1:40, ...)`), now recorded under the plan-mode measurements, and its unmeasured "(summation order)" note is gone.
 
 ## Errors Encountered
 

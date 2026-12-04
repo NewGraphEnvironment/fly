@@ -329,19 +329,21 @@ test_that("frames that enclose the DEM, miss it diagonally, or overlap under a c
 test_that("the edge-on-grid draws reach the difference they guard against, on both grids", {
   skip_if_no_terra()
   # The premise of the edge-on-grid test above: on its own frames, rasterize() onto the
-  # crop itself (the first version of this change) must differ from extract() at least
-  # once per grid, or that test passes for nothing on that grid. Seed 21 drew no such
-  # frame on the lon/lat grid; seed 22 draws 3 on the bundled grid and 2 on lon/lat,
-  # measured on macOS arm64. Whether a frame on the grid trips it depends on floating-
-  # point rounding, which can differ between platforms, so this premise is checked off CI
-  # while the parity itself runs everywhere.
+  # crop itself (the first version of this change) must change what that test compares
+  # (the mean, the SD or the count of non-NA cells) on at least one frame per grid, or
+  # that test passes for nothing on that grid. Seed 21 drew no such frame on lon/lat;
+  # seed 22 draws 2 on each grid. Those counts were measured on macOS arm64 only, and no
+  # other platform was measured, so this premise is checked off CI while the parity
+  # itself runs everywhere.
   skip_on_ci()
   dem <- terra::rast(testdata_path("dem.tif"))
   geo <- terra::project(dem, "EPSG:4326")
-  na_same <- function(x) {
-    x <- as.numeric(x)
-    x[is.na(x)] <- NA_real_
-    x
+  # What the parity test sees of a frame's values: elev, spread and the covered count.
+  seen <- function(x) {
+    k <- sum(!is.na(x))
+    c(mean = if (k > 0L) mean(x, na.rm = TRUE) else NA_real_,
+      sd = if (k > 1L) stats::sd(x, na.rm = TRUE) else NA_real_,
+      k = k)
   }
   for (d in list(dem, geo)) {
     rects <- sf::st_sfc(dem_read_on_centres(d, 300, 22), crs = sf::st_crs(terra::crs(d)))
@@ -349,9 +351,9 @@ test_that("the edge-on-grid draws reach the difference they guard against, on bo
       v <- terra::vect(rects[i])
       cr <- terra::crop(d, terra::align(terra::ext(v), d, snap = "out"))
       hit <- fly_dem_centres(cr, v)
-      old <- na_same(terra::extract(cr, v)[, 2])
-      first <- if (length(hit) > 0L) na_same(terra::values(cr, mat = FALSE)[hit]) else old
-      !identical(old, first)
+      old <- terra::extract(cr, v)[, 2]
+      first <- if (length(hit) > 0L) terra::values(cr, mat = FALSE)[hit] else old
+      !identical(seen(old), seen(first))
     }, logical(1))
     expect_gt(sum(differs), 0)
   }
