@@ -9,7 +9,7 @@ type: software
 license: MIT
 title: 'fly: Historic Airphoto Footprints, Selection and Georeferencing for British
   Columbia'
-version: 0.24.1
+version: 0.24.2
 doi: 10.5281/zenodo.23432896
 abstract: Estimate the ground a historic British Columbia airphoto covers from its
   catalogue record; given an elevation model, a film photo can be sized from the aircraft's
@@ -32,8 +32,8 @@ preferred-citation:
     email: al@newgraphenvironment.com
     orcid: https://orcid.org/0000-0002-3495-2128
     affiliation: New Graph Environment Ltd.
-  version: 0.24.1
-  date-released: '2026-10-17'
+  version: 0.24.2
+  date-released: '2026-12-04'
   url: https://newgraphenvironment.github.io/fly/
   repository-code: https://github.com/NewGraphEnvironment/fly
   license: MIT
@@ -43,7 +43,7 @@ preferred-citation:
     name: New Graph Environment Ltd.
 repository-code: https://github.com/NewGraphEnvironment/fly
 url: https://newgraphenvironment.github.io/fly/
-date-released: '2026-10-17'
+date-released: '2026-12-04'
 contact:
 - family-names: Irvine
   given-names: Allan
