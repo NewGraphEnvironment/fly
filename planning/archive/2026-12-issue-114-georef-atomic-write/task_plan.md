@@ -90,7 +90,7 @@ Mechanism decisions made in the plan (agent-operations §4, mechanism is promote
 - [x] Tests pass (`devtools::test()`, FAIL/ERROR grep)
 - [x] `/code-check branch` clean (three-round floor)
 - [x] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] `/planning-archive` on completion
 
 **Verification:** each new test is shown to fail against the in-place warp and pass after the
 change. The existing georef suites (band count, alpha, digital and mask) stay green, which shows
