@@ -75,19 +75,19 @@ Mechanism decisions made in the plan (agent-operations §4, mechanism is promote
 - [x] `@details` of `fly_georef()`: a short **Output files** paragraph covering the temporary file
       and rename, what a SIGKILL leaves behind, and that `overwrite = FALSE` trusts any existing
       file, so files cut short by versions before this one are not detected
-- [ ] `devtools::document()`, `lintr::lint_package()` (compared per file against main), `devtools::test()`
+- [x] `devtools::document()`, `lintr::lint_package()` (compared per file against main), `devtools::test()`
 
 ## Phase 3: Follow-ups and release notes
 
-- [ ] File the `fly_fetch()` in-place download issue in this repo, with the lines and the same remedy
-- [ ] NEWS bullet under a development heading: what changed, the `overwrite = TRUE` grid fix if
+- [x] File the `fly_fetch()` in-place download issue in this repo, with the lines and the same remedy (#118); the plan review's `fly_mask()` finding filed as #119
+- [x] NEWS bullet under a development heading: what changed, the `overwrite = TRUE` grid fix if
       confirmed, and that older cut-short files need `overwrite = TRUE`. Every number in it comes
       from a test or a measurement. `Bump: patch` in the PR body
-- [ ] `CLAUDE.md` Key Decisions: one short entry, the temporary file and rename and why the name is unique
+- [x] `CLAUDE.md` Key Decisions: one short entry, the temporary file and rename and why the name is unique
 
 ## Validation
 
-- [ ] Tests pass (`devtools::test()`, FAIL/ERROR grep)
+- [x] Tests pass (`devtools::test()`, FAIL/ERROR grep)
 - [ ] `/code-check branch` clean (three-round floor)
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion

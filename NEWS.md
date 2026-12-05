@@ -1,3 +1,11 @@
+# fly (development version)
+
+- **`fly_georef()` no longer leaves an unfinished GeoTIFF that a later run reuses** ([#114](https://github.com/NewGraphEnvironment/fly/issues/114)). Each frame is warped to a hidden temporary file in `dest_dir` and renamed to its final name only once the warp has finished, so a file at the final name is always complete. Before, a warp killed partway (Ctrl-C, an out-of-memory kill, a killed worker) left a file that read as zeros, and `overwrite = FALSE` reused it as a success.
+  - **`overwrite = TRUE` now takes the new footprint's grid.** It used to warp into the existing file, which kept that file's extent: a frame re-run with a footprint 10 km away kept its old extent and old pixels and still reported success.
+  - **A rename that fails** reports the frame as failed, with a warning, and leaves any earlier file at that name as it was.
+  - **Files cut short by an earlier version** still sit at their final names and are still reused by `overwrite = FALSE`. If an earlier run was killed, re-run it with `overwrite = TRUE`.
+  - A process killed outright can leave a hidden `.<name>.partial.<random>.tif` behind. Nothing reads it, and it is safe to delete.
+
 # fly 0.24.2 (2026-12-04)
 
 - **`fly_footprint(dem =)` is about ten times faster on large frames, with identical output** ([#113](https://github.com/NewGraphEnvironment/fly/issues/113)). The cells under each footprint now come from `terra::rasterize()` rather than two `terra::extract()` calls per frame. On 19 frames at 1:60,000 over a 30 m DEM, `fly_footprint()` took about 1 s where it took about 10 s, with the DEM held in memory or read from a GeoTIFF on disk. Against MRDEM-30 over `/vsicurl/` only the 20 smaller bundled frames were timed, and there the network set the time: two runs disagreed on which version was faster. A test holds every elevation, spread and coverage to the previous code byte for byte. `fly_georef()` sizes footprints through `fly_footprint()` before it warps, so that step gets the same saving. `data-raw/dem_measure-sample_speed.R` produces the timings; the edge cases are in `inst/notes/terrain-correction.md`.
