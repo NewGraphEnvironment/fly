@@ -566,7 +566,9 @@ pixels). The rename is checked and has **no delete-then-rename fallback**: `file
 replaces the target, and deleting first would destroy a good earlier output before failing anyway.
 An existing `out_file` is resolved with `normalizePath()` (not `Sys.readlink()`, which is `""` on
 Windows) so a symlink's target is replaced, and its mode is carried over. The symlink test skips on
-Windows, so the Windows case rests on R's documented `normalizePath()` behaviour.
+Windows. There, R's help says `normalizePath()` does not resolve links on a mapped network drive or
+after a permissions error, and in those cases the link itself is replaced (round 1's defect); no base
+R call detects a link there.
 `fly_fetch()` (#118) and `fly_mask()` (#119) carry the same class of defect, filed separately
 
 - **`flying_height` is held against `scale x focal_length` before the DEM route believes it,

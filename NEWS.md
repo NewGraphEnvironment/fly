@@ -4,7 +4,7 @@
   - **`overwrite = TRUE` now takes the new footprint's grid.** It used to warp into the existing file, which kept that file's extent: a frame re-run with a footprint 10 km away kept its old extent and old pixels and still reported success.
   - **A rename that fails** reports the frame as failed, with a warning, and leaves any earlier file at that name as it was.
   - **Files cut short by an earlier version** still sit at their final names and are still reused by `overwrite = FALSE`. If an earlier run was killed, re-run it with `overwrite = TRUE`.
-  - **A symlinked output keeps its link**, and the file it points at is replaced (tested on macOS and Linux). A replaced output keeps its file permissions.
+  - **A symlinked output keeps its link**, and the file it points at is replaced (tested on macOS and Linux; on Windows, not for a link on a mapped network drive). A replaced output keeps its file permissions.
   - A process killed outright can leave a hidden `.<name>.partial.<random>.tif` behind. Nothing reads it, and it is safe to delete.
 
 # fly 0.24.2 (2026-12-04)
