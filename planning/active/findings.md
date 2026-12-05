@@ -48,3 +48,10 @@ left behind, zero-filled file reused with max 0, warp destination is out_file, s
 construction, as its comment says. It guards a later switch to a fixed temporary name.
 Mocking `sf::gdal_utils` with `local_mocked_bindings(.package = "sf")` reaches fly's `sf::gdal_utils()`
 calls: the killed-warp mock recorded exactly one warp destination.
+
+## Edge noted, out of scope
+
+If a source image is itself a `.tif` in `dest_dir`, `out_file` equals the source path
+(`R/fly_georef.R`, `sub("\\.[^.]+$", ".tif", basename(src))`). Under `overwrite = TRUE` main warped
+into the source. The new code renames over it instead, which still replaces the source. Not
+changed here.

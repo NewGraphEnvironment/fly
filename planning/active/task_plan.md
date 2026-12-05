@@ -30,14 +30,15 @@ Mechanism decisions made in the plan (agent-operations §4, mechanism is promote
   The leading dot keeps it out of `list.files()` by default. It keeps a `.tif` extension so GDAL
   recognises it as a GeoTIFF; the issue's `out_file.tmp` would leave GDAL guessing the format.
   `-of GTiff` is also passed explicitly.
-- **Cleanup:** `on.exit(unlink(tmp_out))` is registered as soon as the name exists. It runs on an
+- **Cleanup:** `on.exit(unlink(c(tmp_out, <its .aux.xml>)), add = TRUE)` is registered as soon as the name exists. It runs on an
   error and on Ctrl-C, but not on SIGKILL. A SIGKILL leaves a hidden `.<stem>.partial.*.tif` that
   nothing reuses. Documented in `@details`, not swept: deleting another process's in-progress file
   would be worse than leaving litter.
-- **Rename:** `file.rename(tmp_out, out_file)`, with its return value checked. If the rename fails
-  while `out_file` exists (a platform that will not replace a file on rename), delete `out_file` and
-  rename again. If that fails too, the frame reports `success = FALSE`, never TRUE. Whether Windows
-  needs the fallback is left for the three-platform CI to show, not asserted from this Mac.
+- **Rename:** `file.rename(tmp_out, out_file)`, with its return value checked, through the internal
+  `fly_rename_into()`. *Corrected by the plan review:* the plan's delete-then-rename fallback was
+  dropped. `file.rename()` already replaces an existing target where permissions allow, CI cannot
+  reach the fallback, and the fallback's only reachable effect was to destroy a good earlier output
+  before failing anyway. On failure the frame reports FALSE with a warning and `out_file` is left as it was.
 - **Success** is decided on the temporary file before the rename (it exists and is not empty), then
   `out_file` is checked after the rename.
 - **Scope:** `fly_fetch()` has the same pattern (`R/fly_fetch.R:105`, `download.file()` writing in

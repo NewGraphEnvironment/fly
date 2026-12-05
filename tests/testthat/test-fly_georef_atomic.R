@@ -161,3 +161,36 @@ test_that("a rename that fails reports failure and leaves nothing at out_file", 
   expect_false(file.exists(out))
   expect_length(partials(dir), 0L)
 })
+
+test_that("a failed rename leaves an earlier out_file as it was", {
+  skip_if_no_terra()
+  # No delete-then-rename fallback: deleting first would destroy a good earlier output and
+  # still fail. A failure reports FALSE and keeps whatever `out_file` held.
+  src <- atomic_src()
+  dir <- withr::local_tempdir()
+  out <- file.path(dir, "frame.tif")
+  expect_true(georef_one(src, atomic_ring(1e6, 500), out, rotation = 0, mask = "none"))
+  before <- tools::md5sum(out)
+
+  testthat::local_mocked_bindings(fly_rename_into = function(from, to) FALSE,
+                                  .package = "fly")
+  expect_false(georef_one(src, atomic_ring(1.01e6, 1000), out, rotation = 0, mask = "none"))
+  expect_identical(tools::md5sum(out), before)
+  expect_length(partials(dir), 0L)
+})
+
+test_that("fly_rename_into() warns and leaves the target alone when the rename fails", {
+  dir <- withr::local_tempdir()
+  to <- file.path(dir, "frame.tif")
+  writeLines("earlier output", to)
+  expect_warning(ok <- fly_rename_into(file.path(dir, "missing.tif"), to),
+                 "left as it was")
+  expect_false(ok)
+  expect_identical(readLines(to), "earlier output")
+
+  from <- file.path(dir, ".frame.partial.x.tif")
+  writeLines("new output", from)
+  expect_true(fly_rename_into(from, to))
+  expect_identical(readLines(to), "new output")
+  expect_false(file.exists(from))
+})

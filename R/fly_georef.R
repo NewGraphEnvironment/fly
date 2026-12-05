@@ -534,7 +534,8 @@ georef_one <- function(src, fp, out_file, srcnodata = NULL, rotation = 180,
     pattern = paste0(".", tools::file_path_sans_ext(basename(out_file)), ".partial."),
     tmpdir = dirname(out_file), fileext = ".tif"
   )
-  on.exit(unlink(tmp_out), add = TRUE)
+  # A sidecar GDAL may write beside it would not travel with the rename, so it goes too.
+  on.exit(unlink(c(tmp_out, paste0(tmp_out, ".aux.xml"))), add = TRUE)
 
   # `sf::gdal_utils()` raises when GDAL reports failure, so a failed warp never reaches the
   # rename.
@@ -551,20 +552,21 @@ georef_one <- function(src, fp, out_file, srcnodata = NULL, rotation = 180,
 
 #' Move a finished file onto its final name
 #'
-#' `file.rename()` replaces an existing target on Unix in one step. Where a platform refuses
-#' to rename onto an existing file, the target is removed and the rename tried again, so the
-#' final name is briefly absent but never partial. Split out so the failure path is
-#' testable: base functions cannot be mocked.
+#' `file.rename()` replaces an existing target where permissions allow, and within one
+#' directory it is atomic on Unix. No delete-then-rename fallback: where a rename fails
+#' (a target held open on Windows), deleting first would only destroy a previous good
+#' output, leaving the frame worse off than reporting failure. Split out so the failure
+#' path is testable: base functions cannot be mocked.
 #'
 #' @param from The finished temporary file.
 #' @param to The final path.
-#' @return `TRUE` if `to` now holds `from`'s content, `FALSE` otherwise.
+#' @return `TRUE` if the rename succeeded, `FALSE` (with a warning) otherwise, in which
+#'   case `to` is left as it was.
 #' @noRd
 fly_rename_into <- function(from, to) {
   if (suppressWarnings(file.rename(from, to))) return(TRUE)
-  if (file.exists(to)) unlink(to)
-  if (!file.exists(to) && file.rename(from, to)) return(TRUE)
-  warning("Could not move the finished warp onto ", basename(to), ".", call. = FALSE)
+  warning("Could not move the finished warp onto ", basename(to), "; it is left as it ",
+          "was.", call. = FALSE)
   FALSE
 }
 
