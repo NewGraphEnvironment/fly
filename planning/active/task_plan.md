@@ -67,11 +67,11 @@ Mechanism decisions made in the plan (agent-operations §4, mechanism is promote
 
 ## Phase 2: Implementation
 
-- [ ] `georef_one()`: build `tmp_out`, unlink it on exit, warp with `destination = tmp_out` and
+- [x] `georef_one()`: build `tmp_out`, unlink it on exit, warp with `destination = tmp_out` and
       `-of GTiff`, check the result, rename with the fallback, return `file.exists(out_file) && file.size(out_file) > 0`
-- [ ] If the rename needs a wrapper for mocking, add a small internal `fly_rename_into()` beside
+- [x] If the rename needs a wrapper for mocking, add a small internal `fly_rename_into()` beside
       `georef_one()`, returning TRUE or FALSE
-- [ ] `@details` of `fly_georef()`: a short **Output files** paragraph covering the temporary file
+- [x] `@details` of `fly_georef()`: a short **Output files** paragraph covering the temporary file
       and rename, what a SIGKILL leaves behind, and that `overwrite = FALSE` trusts any existing
       file, so files cut short by versions before this one are not detected
 - [ ] `devtools::document()`, `lintr::lint_package()` (compared per file against main), `devtools::test()`

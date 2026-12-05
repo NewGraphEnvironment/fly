@@ -29,7 +29,8 @@ centroid, so passing footprints back in is refused rather than coerced.}
 \item{dest_dir}{Directory for output GeoTIFFs. Created if it does not
 exist.}
 
-\item{overwrite}{If \code{FALSE} (default), skip files that already exist.}
+\item{overwrite}{If \code{FALSE} (default), skip files that already exist. Any existing
+file is trusted: see \strong{Output files} for one left by a killed run of an earlier version.}
 
 \item{mask}{How to handle the black collar around the exposed frame. \code{"border"}
 (default) masks it with \code{\link[=fly_mask]{fly_mask()}}; \code{"none"} warps unmasked, applying \code{srcnodata}
@@ -199,6 +200,16 @@ height above ground, which on steep ground is the larger of the two error
 terms — but the images stay approximate either way, useful for visual
 context rather than survey-grade positioning. See the \strong{Terrain} section
 of \code{\link[=fly_footprint]{fly_footprint()}}.
+
+\strong{Output files:} each frame is warped to a hidden temporary GeoTIFF in \code{dest_dir}
+(\verb{.<name>.partial.<random>.tif}) and renamed to its final name only once the warp has
+finished, so a GeoTIFF at the final name is always complete (fly#114). A warp that errors
+or is interrupted removes its temporary file. A process killed outright (an OOM kill,
+\code{kill -9}) can leave one behind, which nothing reads and which is safe to delete.
+Re-running a frame with \code{overwrite = TRUE} also takes the new footprint's grid; before
+this, the warp was written into the existing file, which kept its old extent. A file cut
+short by an earlier version of fly still sits at its final name, and \code{overwrite = FALSE}
+reuses it: re-run with \code{overwrite = TRUE} if an earlier run was killed.
 }
 \examples{
 centroids <- sf::st_read(system.file("testdata/photo_centroids.gpkg", package = "fly"))

@@ -13,7 +13,8 @@
 #'   centroid, so passing footprints back in is refused rather than coerced.
 #' @param dest_dir Directory for output GeoTIFFs. Created if it does not
 #'   exist.
-#' @param overwrite If `FALSE` (default), skip files that already exist.
+#' @param overwrite If `FALSE` (default), skip files that already exist. Any existing
+#'   file is trusted: see **Output files** for one left by a killed run of an earlier version.
 #' @param mask How to handle the black collar around the exposed frame. `"border"`
 #'   (default) masks it with [fly_mask()]; `"none"` warps unmasked, applying `srcnodata`
 #'   to every frame as before v0.11.0. Output carries an alpha band either way.
@@ -170,6 +171,16 @@
 #' terms — but the images stay approximate either way, useful for visual
 #' context rather than survey-grade positioning. See the **Terrain** section
 #' of [fly_footprint()].
+#'
+#' **Output files:** each frame is warped to a hidden temporary GeoTIFF in `dest_dir`
+#' (`.<name>.partial.<random>.tif`) and renamed to its final name only once the warp has
+#' finished, so a GeoTIFF at the final name is always complete (fly#114). A warp that errors
+#' or is interrupted removes its temporary file. A process killed outright (an OOM kill,
+#' `kill -9`) can leave one behind, which nothing reads and which is safe to delete.
+#' Re-running a frame with `overwrite = TRUE` also takes the new footprint's grid; before
+#' this, the warp was written into the existing file, which kept its old extent. A file cut
+#' short by an earlier version of fly still sits at its final name, and `overwrite = FALSE`
+#' reuses it: re-run with `overwrite = TRUE` if an earlier run was killed.
 #'
 #' @examples
 #' centroids <- sf::st_read(system.file("testdata/photo_centroids.gpkg", package = "fly"))
@@ -511,14 +522,50 @@ georef_one <- function(src, fp, out_file, srcnodata = NULL, rotation = 180,
     options = c("-of", "VRT", "-a_srs", "EPSG:3005", gcp_args)
   )
 
-  # Step 3: warp to the target CRS.
+  # Step 3: warp to the target CRS, into a temporary file beside `out_file`, and rename it
+  # into place only once gdalwarp has returned (fly#114). Written straight to `out_file`, a
+  # warp killed partway left a file that read as zeros, and `overwrite = FALSE` then reused
+  # it as a success. Beside `out_file` so the rename stays on one filesystem, where it is
+  # atomic. Unique per call, never a fixed name: gdalwarp writes INTO an existing
+  # destination and keeps its grid, so a fixed name would inherit a leftover from a killed
+  # run, exactly as warping onto an existing `out_file` under `overwrite = TRUE` used to.
+  # A `.tif` extension and `-of GTiff` so the format is never guessed.
+  tmp_out <- tempfile(
+    pattern = paste0(".", tools::file_path_sans_ext(basename(out_file)), ".partial."),
+    tmpdir = dirname(out_file), fileext = ".tif"
+  )
+  on.exit(unlink(tmp_out), add = TRUE)
+
+  # `sf::gdal_utils()` raises when GDAL reports failure, so a failed warp never reaches the
+  # rename.
   sf::gdal_utils("warp",
     source = tmp_file,
-    destination = out_file,
-    options = fly_georef_warp_opts(n_bands, srcnodata, masked)
+    destination = tmp_out,
+    options = c("-of", "GTiff", fly_georef_warp_opts(n_bands, srcnodata, masked))
   )
 
+  if (!(file.exists(tmp_out) && file.size(tmp_out) > 0)) return(FALSE)
+  if (!fly_rename_into(tmp_out, out_file)) return(FALSE)
   file.exists(out_file) && file.size(out_file) > 0
+}
+
+#' Move a finished file onto its final name
+#'
+#' `file.rename()` replaces an existing target on Unix in one step. Where a platform refuses
+#' to rename onto an existing file, the target is removed and the rename tried again, so the
+#' final name is briefly absent but never partial. Split out so the failure path is
+#' testable: base functions cannot be mocked.
+#'
+#' @param from The finished temporary file.
+#' @param to The final path.
+#' @return `TRUE` if `to` now holds `from`'s content, `FALSE` otherwise.
+#' @noRd
+fly_rename_into <- function(from, to) {
+  if (suppressWarnings(file.rename(from, to))) return(TRUE)
+  if (file.exists(to)) unlink(to)
+  if (!file.exists(to) && file.rename(from, to)) return(TRUE)
+  warning("Could not move the finished warp onto ", basename(to), ".", call. = FALSE)
+  FALSE
 }
 
 #' The warp options for one frame
