@@ -530,9 +530,17 @@ georef_one <- function(src, fp, out_file, srcnodata = NULL, rotation = 180,
   # destination and keeps its grid, so a fixed name would inherit a leftover from a killed
   # run, exactly as warping onto an existing `out_file` under `overwrite = TRUE` used to.
   # A `.tif` extension and `-of GTiff` so the format is never guessed.
+  # An existing `out_file` that is a symlink is resolved first and its target replaced:
+  # renaming onto the link itself would swap the link for a plain file and leave the file it
+  # pointed at stale, while reporting success (code-check round 1). `Sys.readlink()` is ""
+  # for a plain file and on Windows; a dangling link is replaced like a plain file.
+  dest <- out_file
+  if (file.exists(out_file) && nzchar(Sys.readlink(out_file))) {
+    dest <- normalizePath(out_file, mustWork = TRUE)
+  }
   tmp_out <- tempfile(
-    pattern = paste0(".", tools::file_path_sans_ext(basename(out_file)), ".partial."),
-    tmpdir = dirname(out_file), fileext = ".tif"
+    pattern = paste0(".", tools::file_path_sans_ext(basename(dest)), ".partial."),
+    tmpdir = dirname(dest), fileext = ".tif"
   )
   # A sidecar GDAL may write beside it would not travel with the rename, so it goes too.
   on.exit(unlink(c(tmp_out, paste0(tmp_out, ".aux.xml"))), add = TRUE)
@@ -546,7 +554,7 @@ georef_one <- function(src, fp, out_file, srcnodata = NULL, rotation = 180,
   )
 
   if (!(file.exists(tmp_out) && file.size(tmp_out) > 0)) return(FALSE)
-  if (!fly_rename_into(tmp_out, out_file)) return(FALSE)
+  if (!fly_rename_into(tmp_out, dest)) return(FALSE)
   file.exists(out_file) && file.size(out_file) > 0
 }
 

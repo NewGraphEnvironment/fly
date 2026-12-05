@@ -194,3 +194,25 @@ test_that("fly_rename_into() warns and leaves the target alone when the rename f
   expect_identical(readLines(to), "new output")
   expect_false(file.exists(from))
 })
+
+test_that("a symlinked out_file keeps its link, and the file it points at is replaced", {
+  skip_if_no_terra()
+  skip_on_os("windows")   # file.symlink() needs privileges there
+  # Renamed onto the link itself, the link became a plain file and the file it pointed at
+  # kept its old extent and pixels, while the frame reported success (code-check round 1).
+  src <- atomic_src()
+  dir <- withr::local_tempdir()
+  store <- withr::local_tempdir()
+  target <- file.path(store, "frame.tif")
+  expect_true(georef_one(src, atomic_ring(1e6, 500), target, rotation = 0, mask = "none"))
+  out <- file.path(dir, "frame.tif")
+  expect_true(file.symlink(target, out))
+
+  expect_true(georef_one(src, atomic_ring(1.01e6, 1000), out, rotation = 0, mask = "none"))
+
+  expect_true(nzchar(Sys.readlink(out)))                         # still a link
+  expect_equal(as.vector(terra::ext(terra::rast(target))),
+               c(xmin = 1009000, xmax = 1011000, ymin = 999000, ymax = 1001000))
+  expect_length(partials(dir), 0L)
+  expect_length(partials(store), 0L)
+})
