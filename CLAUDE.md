@@ -557,6 +557,19 @@ collar is written as data. The mask declined **0 of 10,105** public thumbnails, 
 fallback's reach is non-Byte scans nothing public can fixture. Read
 `inst/notes/border-masking.md`
 
+- **`fly_georef()` warps to a uniquely named temporary file beside `out_file` (beside its target
+where an existing `out_file` is a symlink) and renames it into place** (#114). A warp written straight to `out_file` and killed partway left a zero-filled GeoTIFF
+that `overwrite = FALSE` reused as a success. The name is unique per call (`.<stem>.partial.*.tif`), never fixed, because
+gdalwarp writes INTO an existing destination and keeps its grid. That is also why `overwrite = TRUE`
+used to keep a re-run frame's old extent (measured: a footprint 10 km away kept the old extent and
+pixels). The rename is checked and has **no delete-then-rename fallback**: `file.rename()` already
+replaces the target, and deleting first would destroy a good earlier output before failing anyway.
+An existing `out_file` is resolved with `normalizePath()` (not `Sys.readlink()`, which is `""` on
+Windows) so a symlink's target is replaced, and its mode is carried over. The symlink test skips on
+Windows, where `normalizePath()` does not always resolve a link (its help names when), and an
+unresolved link is itself replaced, round 1's defect; no base R call detects a link there.
+`fly_fetch()` (#118) and `fly_mask()` (#119) carry the same class of defect, filed separately
+
 - **`flying_height` is held against `scale x focal_length` before the DEM route believes it,
 and the one identifiable error is repaired** (v0.12.0, #54) — the catalogue's `FLYING_HEIGHT`
 is 3.28084² = 10.764 times too large on 1,589 film frames (13 rolls, 1974-2005), a
