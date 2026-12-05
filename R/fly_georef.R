@@ -524,22 +524,23 @@ georef_one <- function(src, fp, out_file, srcnodata = NULL, rotation = 180,
     options = c("-of", "VRT", "-a_srs", "EPSG:3005", gcp_args)
   )
 
-  # Step 3: warp to the target CRS, into a temporary file beside `out_file`, and rename it
-  # into place only once gdalwarp has returned (fly#114). Written straight to `out_file`, a
-  # warp killed partway left a file that read as zeros, and `overwrite = FALSE` then reused
-  # it as a success. Beside `out_file` so the rename stays on one filesystem, where it is
-  # atomic. Unique per call, never a fixed name: gdalwarp writes INTO an existing
-  # destination and keeps its grid, so a fixed name would inherit a leftover from a killed
-  # run, exactly as warping onto an existing `out_file` under `overwrite = TRUE` used to.
-  # A `.tif` extension and `-of GTiff` so the format is never guessed.
-  # An existing `out_file` that is a symlink is resolved first and its target replaced:
+  # Step 3: warp to the target CRS, into a temporary file, and rename it into place only
+  # once gdalwarp has returned (fly#114). Written straight to `out_file`, a warp killed
+  # partway left a file that read as zeros, and `overwrite = FALSE` then reused it as a
+  # success. The temporary file sits beside the file being replaced, so the rename stays on
+  # one filesystem, where it is atomic. Unique per call, never a fixed name: gdalwarp writes
+  # INTO an existing destination and keeps its grid, so a fixed name would inherit a
+  # leftover from a killed run, exactly as warping onto an existing `out_file` under
+  # `overwrite = TRUE` used to. A `.tif` extension and `-of GTiff` so the format is never
+  # guessed.
+  #
+  # An existing `out_file` is resolved first, so a symlink's target is what gets replaced:
   # renaming onto the link itself would swap the link for a plain file and leave the file it
-  # pointed at stale, while reporting success (code-check round 1). `Sys.readlink()` is ""
-  # for a plain file and on Windows; a dangling link is replaced like a plain file.
+  # pointed at stale, while reporting success (code-check round 1). `normalizePath()`, not
+  # `Sys.readlink()`, which is "" for every path on Windows (code-check round 3). A dangling
+  # link does not exist, so it is replaced like a plain file.
   dest <- out_file
-  if (file.exists(out_file) && nzchar(Sys.readlink(out_file))) {
-    dest <- normalizePath(out_file, mustWork = TRUE)
-  }
+  if (file.exists(out_file)) dest <- normalizePath(out_file, mustWork = TRUE)
   tmp_out <- tempfile(
     pattern = paste0(".", tools::file_path_sans_ext(basename(dest)), ".partial."),
     tmpdir = dirname(dest), fileext = ".tif"
@@ -556,6 +557,9 @@ georef_one <- function(src, fp, out_file, srcnodata = NULL, rotation = 180,
   )
 
   if (!(file.exists(tmp_out) && file.size(tmp_out) > 0)) return(FALSE)
+  # A rename gives `dest` the new file's permissions, so a group-writable output would come
+  # back without group write (code-check round 3). Carry the old mode over.
+  if (file.exists(dest)) Sys.chmod(tmp_out, file.info(dest)$mode, use_umask = FALSE)
   if (!fly_rename_into(tmp_out, dest)) return(FALSE)
   file.exists(out_file) && file.size(out_file) > 0
 }

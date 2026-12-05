@@ -1,7 +1,8 @@
 # fly#114: `georef_one()` must never leave a file at `out_file` that it did not finish.
 # A warp killed partway (Ctrl-C, an OOM kill, a killed worker) used to leave a GeoTIFF at
 # `out_file` that read as zeros, and `fly_georef(overwrite = FALSE)` then reused it as a
-# success. The warp now goes to a temporary file beside `out_file` and is renamed into place.
+# success. The warp now goes to a temporary file beside the file it replaces (a symlink's
+# target, where `out_file` is one) and is renamed into place.
 #
 # Every fixture here is a synthetic image written locally, so none of this needs the network.
 
@@ -117,20 +118,51 @@ test_that("the warp writes to a temporary .tif beside out_file, never to out_fil
   expect_length(partials(dir), 0L)
 })
 
-test_that("a leftover partial file from an earlier run is neither reused nor deleted", {
+test_that("each warp gets its own temporary name, and a leftover is left alone", {
   skip_if_no_terra()
-  # Passes by construction while the temporary name is unique per call; it guards a later
-  # change to a fixed name, which gdalwarp would warp INTO, keeping the leftover's grid.
+  # Unique per call, never fixed: gdalwarp writes INTO an existing destination and keeps its
+  # grid, so a fixed temporary name would inherit a leftover from a killed run. Two warps
+  # onto one `out_file` must use two names; a fixed name fails here (code-check round 3).
   src <- atomic_src()
   dir <- withr::local_tempdir()
   out <- file.path(dir, "frame.tif")
   stale <- file.path(dir, ".frame.partial.stale.tif")
   writeLines("not a raster", stale)
 
+  real <- sf::gdal_utils
+  dests <- character(0)
+  testthat::local_mocked_bindings(
+    gdal_utils = function(util, source, destination, ...) {
+      if (identical(util, "warp")) dests <<- c(dests, destination)
+      real(util, source, destination, ...)
+    },
+    .package = "sf"
+  )
   expect_true(georef_one(src, atomic_ring(), out, rotation = 0, mask = "none"))
+  expect_true(georef_one(src, atomic_ring(), out, rotation = 0, mask = "none"))
+
+  expect_length(dests, 2L)
+  # Base names: the second call resolves the existing `out_file` with `normalizePath()`, so
+  # its directory can be spelled differently (`/private/var` on macOS) under a fixed name too.
+  expect_false(basename(dests[1]) == basename(dests[2]))
   expect_identical(readLines(stale), "not a raster")
-  expect_equal(as.vector(terra::ext(terra::rast(out))),
-               c(xmin = 999500, xmax = 1000500, ymin = 999500, ymax = 1000500))
+})
+
+test_that("re-warping keeps an existing output's file mode", {
+  skip_if_no_terra()
+  skip_on_os("windows")   # no POSIX modes
+  # A rename gives the final name the new file's permissions; a group-writable output
+  # came back 0644 under umask 022 (code-check round 3).
+  src <- atomic_src()
+  dir <- withr::local_tempdir()
+  out <- file.path(dir, "frame.tif")
+  expect_true(georef_one(src, atomic_ring(), out, rotation = 0, mask = "none"))
+  Sys.chmod(out, "664", use_umask = FALSE)
+
+  old <- Sys.umask("022")
+  withr::defer(Sys.umask(old))
+  expect_true(georef_one(src, atomic_ring(), out, rotation = 0, mask = "none"))
+  expect_identical(format(file.info(out)$mode), "664")
 })
 
 test_that("re-warping over an existing out_file takes the new footprint's grid", {
