@@ -20,3 +20,31 @@ stac_airphoto_bc works around this today. Before warping, its georef stage drops
 
 | Error | Resolution |
 |-------|------------|
+
+## overwrite = TRUE re-warps into the old file and keeps its grid (measured 2026-12-05, on main 8266c88)
+
+`georef_one()` called twice on one `out_file`, a 100 x 100 synthetic Byte image, `mask = "none"`,
+`rotation = 0`. The first footprint is a 1000 m square centred on (1,000,000, 1,000,000). The second
+is a 2000 m square centred 10 km east, which does not overlap the first.
+
+| run | extent (xmin xmax ymin ymax) |
+|---|---|
+| first | 999500 1000500 999500 1000500 |
+| second, same path | 999500 1000500 999500 1000500 |
+| second, fresh path | 1009000 1011000 999000 1001000 |
+
+The second call returned TRUE and left the first frame's extent and pixels in place (band max
+still 200). gdalwarp writes into an existing destination and keeps that file's grid, and
+`fly_georef(overwrite = TRUE)` deletes nothing before the warp. So the second defect in the plan
+stands, and its test stays in.
+Producer: a scratch script (`georef_one()` called twice), not committed. The test in
+`test-fly_georef_atomic.R` reproduces it.
+
+## The new tests against main (2026-12-05)
+
+Run against main's `georef_one()` with the tests in place: five of the six fail as intended (out_file
+left behind, zero-filled file reused with max 0, warp destination is out_file, stale extent
+999500..1000500, `fly_rename_into` not found). The test for a leftover partial file passes on main by
+construction, as its comment says. It guards a later switch to a fixed temporary name.
+Mocking `sf::gdal_utils` with `local_mocked_bindings(.package = "sf")` reaches fly's `sf::gdal_utils()`
+calls: the killed-warp mock recorded exactly one warp destination.

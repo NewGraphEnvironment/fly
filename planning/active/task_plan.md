@@ -48,22 +48,22 @@ Mechanism decisions made in the plan (agent-operations §4, mechanism is promote
 
 ## Phase 1: Tests that fail on main
 
-- [ ] Measure the `overwrite = TRUE` grid defect on main: georeference a bundled frame, then run it
+- [x] Measure the `overwrite = TRUE` grid defect on main: georeference a bundled frame, then run it
       again with `overwrite = TRUE` and a shifted footprint, and compare the extents. If the extent
       does not stay stale, drop the second defect from the plan, the NEWS entry and the test, and
       say so in `findings.md`
-- [ ] `tests/testthat/test-fly_georef_atomic.R`:
-  - [ ] a killed warp leaves no `out_file`. Mock `sf::gdal_utils` (`.package = "sf"`; testthat >= 3.2.0
+- [x] `tests/testthat/test-fly_georef_atomic.R`:
+  - [x] a killed warp leaves no `out_file`. Mock `sf::gdal_utils` (`.package = "sf"`; testthat >= 3.2.0
         is already pinned) so that the `"warp"` call runs the real warp into its destination and
         then `stop()`s. Assert that `out_file` is absent, `success` is FALSE, no `.partial.` file
         remains, and a second call with `overwrite = FALSE` warps the frame rather than reusing it
-  - [ ] the warp's `destination` is never `out_file`, it is in `dirname(out_file)`, and its name ends `.tif`
-  - [ ] a stale `.partial.` file from an earlier run is left alone and not reused (a unique name)
-  - [ ] `overwrite = TRUE` with a shifted footprint writes the new extent (only if Phase 1's measurement confirms the defect)
-  - [ ] a failed rename reports `success = FALSE` (mock `file.rename` through a package-internal wrapper if base cannot be mocked)
-  - [ ] the normal path is unchanged: same band count, alpha and extent as before. The existing
+  - [x] the warp's `destination` is never `out_file`, it is in `dirname(out_file)`, and its name ends `.tif`
+  - [x] a stale `.partial.` file from an earlier run is left alone and not reused (a unique name)
+  - [x] `overwrite = TRUE` with a shifted footprint writes the new extent (only if Phase 1's measurement confirms the defect)
+  - [x] a failed rename reports `success = FALSE` (mock `file.rename` through a package-internal wrapper if base cannot be mocked)
+  - [x] the normal path is unchanged: same band count, alpha and extent as before. The existing
         `test-fly_georef*.R` files cover this
-- [ ] Prove each new test fails on main (temporarily put the in-place warp back in a worktree copy)
+- [x] Prove each new test fails on main (temporarily put the in-place warp back in a worktree copy)
 
 ## Phase 2: Implementation
 
