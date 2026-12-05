@@ -172,9 +172,11 @@
 #' context rather than survey-grade positioning. See the **Terrain** section
 #' of [fly_footprint()].
 #'
-#' **Output files:** each frame is warped to a hidden temporary GeoTIFF in `dest_dir`
-#' (`.<name>.partial.<random>.tif`) and renamed to its final name only once the warp has
-#' finished, so a GeoTIFF at the final name is always complete (fly#114). A warp that errors
+#' **Output files:** each frame is warped to a hidden temporary GeoTIFF
+#' (`.<name>.partial.<random>.tif`) in `dest_dir`, and renamed to its final name only once
+#' the warp has finished, so a GeoTIFF at the final name is always complete (fly#114). Where
+#' an existing output is a symlink, the temporary file goes beside the file it points at,
+#' which is replaced, and the link is kept. A warp that errors
 #' or is interrupted removes its temporary file. A process killed outright (an OOM kill,
 #' `kill -9`) can leave one behind, which nothing reads and which is safe to delete.
 #' Re-running a frame with `overwrite = TRUE` also takes the new footprint's grid; before

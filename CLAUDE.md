@@ -557,8 +557,8 @@ collar is written as data. The mask declined **0 of 10,105** public thumbnails, 
 fallback's reach is non-Byte scans nothing public can fixture. Read
 `inst/notes/border-masking.md`
 
-- **`fly_georef()` warps to a uniquely named temporary file beside `out_file` and renames it into
-place** (#114). A warp written straight to `out_file` and killed partway left a zero-filled GeoTIFF
+- **`fly_georef()` warps to a uniquely named temporary file beside `out_file` (beside its target
+where an existing `out_file` is a symlink) and renames it into place** (#114). A warp written straight to `out_file` and killed partway left a zero-filled GeoTIFF
 that `overwrite = FALSE` reused as a success. The name is unique per call (`.<stem>.partial.*.tif`), never fixed, because
 gdalwarp writes INTO an existing destination and keeps its grid. That is also why `overwrite = TRUE`
 used to keep a re-run frame's old extent (measured: a footprint 10 km away kept the old extent and
