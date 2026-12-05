@@ -176,8 +176,8 @@
 #' (`.<name>.partial.<random>.tif`) in `dest_dir`, and renamed to its final name only once
 #' the warp has finished, so a GeoTIFF at the final name is always complete (fly#114). Where
 #' an existing output is a symlink, the temporary file goes beside the file it points at,
-#' which is replaced, and the link is kept; on Windows only where [normalizePath()] resolves
-#' the link, which it does not on a mapped network drive. A warp that errors
+#' which is replaced, and the link is kept. This is tested on macOS and Linux; on Windows it
+#' holds only where [normalizePath()] resolves the link. A warp that errors
 #' or is interrupted removes its temporary file. A process killed outright (an OOM kill,
 #' `kill -9`) can leave one behind, which nothing reads and which is safe to delete.
 #' Re-running a frame with `overwrite = TRUE` also takes the new footprint's grid; before
