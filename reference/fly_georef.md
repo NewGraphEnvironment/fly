@@ -286,6 +286,6 @@ georef
 #> # A tibble: 2 × 4
 #>   airp_id source                               dest                      success
 #>     <int> <chr>                                <chr>                     <lgl>  
-#> 1  699426 /tmp/RtmpNdyctP/bc5282_232_thumb.jpg /tmp/RtmpNdyctP/bc5282_2… TRUE   
-#> 2  699425 /tmp/RtmpNdyctP/bc5282_231_thumb.jpg /tmp/RtmpNdyctP/bc5282_2… TRUE   
+#> 1  699426 /tmp/Rtmp2RiWJm/bc5282_232_thumb.jpg /tmp/Rtmp2RiWJm/bc5282_2… TRUE   
+#> 2  699425 /tmp/Rtmp2RiWJm/bc5282_231_thumb.jpg /tmp/Rtmp2RiWJm/bc5282_2… TRUE   
 ```
