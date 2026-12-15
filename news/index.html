@@ -36,6 +36,21 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="fly-development-version">fly (development version)<a class="anchor" aria-label="anchor" href="#fly-development-version"></a></h2>
+<ul><li>
+<strong><code><a href="../reference/fly_georef.html">fly_georef()</a></code> no longer leaves an unfinished GeoTIFF that a later run reuses</strong> (<a href="https://github.com/NewGraphEnvironment/fly/issues/114" class="external-link">#114</a>). Each frame is warped to a hidden temporary file in <code>dest_dir</code> (beside the target, where an existing output is a symlink) and renamed to its final name only once the warp has finished, so a file at the final name is always complete. Before, a warp killed partway (Ctrl-C, an out-of-memory kill, a killed worker) left a file that read as zeros, and <code>overwrite = FALSE</code> reused it as a success.
+<ul><li>
+<strong><code>overwrite = TRUE</code> now takes the new footprint’s grid.</strong> It used to warp into the existing file, which kept that file’s extent: a frame re-run with a footprint 10 km away kept its old extent and old pixels and still reported success.</li>
+<li>
+<strong>A rename that fails</strong> reports the frame as failed, with a warning, and leaves any earlier file at that name as it was.</li>
+<li>
+<strong>Files cut short by an earlier version</strong> still sit at their final names and are still reused by <code>overwrite = FALSE</code>. If an earlier run was killed, re-run it with <code>overwrite = TRUE</code>.</li>
+<li>
+<strong>A symlinked output keeps its link</strong>, and the file it points at is replaced. This is tested on macOS and Linux; on Windows it holds only where <code><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath()</a></code> resolves the link. A replaced output keeps its file permissions.</li>
+<li>A process killed outright can leave a hidden <code>.&lt;name&gt;.partial.&lt;random&gt;.tif</code> behind. Nothing reads it, and it is safe to delete.</li>
+</ul></li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.24.2" id="fly-0242-2026-12-04">fly 0.24.2 (2026-12-04)<a class="anchor" aria-label="anchor" href="#fly-0242-2026-12-04"></a></h2>
 <ul><li>
 <strong><code>fly_footprint(dem =)</code> is about ten times faster on large frames, with identical output</strong> (<a href="https://github.com/NewGraphEnvironment/fly/issues/113" class="external-link">#113</a>). The cells under each footprint now come from <code><a href="https://rspatial.github.io/terra/reference/rasterize.html" class="external-link">terra::rasterize()</a></code> rather than two <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">terra::extract()</a></code> calls per frame. On 19 frames at 1:60,000 over a 30 m DEM, <code><a href="../reference/fly_footprint.html">fly_footprint()</a></code> took about 1 s where it took about 10 s, with the DEM held in memory or read from a GeoTIFF on disk. Against MRDEM-30 over <code>/vsicurl/</code> only the 20 smaller bundled frames were timed, and there the network set the time: two runs disagreed on which version was faster. A test holds every elevation, spread and coverage to the previous code byte for byte. <code><a href="../reference/fly_georef.html">fly_georef()</a></code> sizes footprints through <code><a href="../reference/fly_footprint.html">fly_footprint()</a></code> before it warps, so that step gets the same saving. <code>data-raw/dem_measure-sample_speed.R</code> produces the timings; the edge cases are in <code>inst/notes/terrain-correction.md</code>.</li>

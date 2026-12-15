@@ -46,7 +46,9 @@ fly_georef(
 
 - overwrite:
 
-  If `FALSE` (default), skip files that already exist.
+  If `FALSE` (default), skip files that already exist. Any existing file
+  is trusted: see **Output files** for one left by a killed run of an
+  earlier version.
 
 - mask:
 
@@ -259,6 +261,23 @@ visual context rather than survey-grade positioning. See the **Terrain**
 section of
 [`fly_footprint()`](https://newgraphenvironment.github.io/fly/reference/fly_footprint.md).
 
+**Output files:** each frame is warped to a hidden temporary GeoTIFF
+(`.<name>.partial.<random>.tif`) in `dest_dir`, and renamed to its final
+name only once the warp has finished, so a GeoTIFF at the final name is
+always complete (fly#114). Where an existing output is a symlink, the
+temporary file goes beside the file it points at, which is replaced, and
+the link is kept. This is tested on macOS and Linux; on Windows it holds
+only where
+[`normalizePath()`](https://rdrr.io/r/base/normalizePath.html) resolves
+the link. A warp that errors or is interrupted removes its temporary
+file. A process killed outright (an OOM kill, `kill -9`) can leave one
+behind, which nothing reads and which is safe to delete. Re-running a
+frame with `overwrite = TRUE` also takes the new footprint's grid;
+before this, the warp was written into the existing file, which kept its
+old extent. A file cut short by an earlier version of fly still sits at
+its final name, and `overwrite = FALSE` reuses it: re-run with
+`overwrite = TRUE` if an earlier run was killed.
+
 ## Examples
 
 ``` r
@@ -286,6 +305,6 @@ georef
 #> # A tibble: 2 × 4
 #>   airp_id source                               dest                      success
 #>     <int> <chr>                                <chr>                     <lgl>  
-#> 1  699426 /tmp/Rtmp2RiWJm/bc5282_232_thumb.jpg /tmp/Rtmp2RiWJm/bc5282_2… TRUE   
-#> 2  699425 /tmp/Rtmp2RiWJm/bc5282_231_thumb.jpg /tmp/Rtmp2RiWJm/bc5282_2… TRUE   
+#> 1  699426 /tmp/RtmpeBYj5z/bc5282_232_thumb.jpg /tmp/RtmpeBYj5z/bc5282_2… TRUE   
+#> 2  699425 /tmp/RtmpeBYj5z/bc5282_231_thumb.jpg /tmp/RtmpeBYj5z/bc5282_2… TRUE   
 ```
