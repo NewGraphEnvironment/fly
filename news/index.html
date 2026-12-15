@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fly</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.24.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.24.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,11 +32,11 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/NewGraphEnvironment/fly/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/NewGraphEnvironment/fly/blob/v0.24.3/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="fly-development-version">fly (development version)<a class="anchor" aria-label="anchor" href="#fly-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.24.3" id="fly-0243-2026-12-15">fly 0.24.3 (2026-12-15)<a class="anchor" aria-label="anchor" href="#fly-0243-2026-12-15"></a></h2>
 <ul><li>
 <strong><code><a href="../reference/fly_georef.html">fly_georef()</a></code> no longer leaves an unfinished GeoTIFF that a later run reuses</strong> (<a href="https://github.com/NewGraphEnvironment/fly/issues/114" class="external-link">#114</a>). Each frame is warped to a hidden temporary file in <code>dest_dir</code> (beside the target, where an existing output is a symlink) and renamed to its final name only once the warp has finished, so a file at the final name is always complete. Before, a warp killed partway (Ctrl-C, an out-of-memory kill, a killed worker) left a file that read as zeros, and <code>overwrite = FALSE</code> reused it as a success.
 <ul><li>
@@ -49,6 +49,8 @@
 <strong>A symlinked output keeps its link</strong>, and the file it points at is replaced. This is tested on macOS and Linux; on Windows it holds only where <code><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath()</a></code> resolves the link. A replaced output keeps its file permissions.</li>
 <li>A process killed outright can leave a hidden <code>.&lt;name&gt;.partial.&lt;random&gt;.tif</code> behind. Nothing reads it, and it is safe to delete.</li>
 </ul></li>
+<li>
+<strong>The README’s Ecosystem table is re-rendered</strong> from the shared registry.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.24.2" id="fly-0242-2026-12-04">fly 0.24.2 (2026-12-04)<a class="anchor" aria-label="anchor" href="#fly-0242-2026-12-04"></a></h2>

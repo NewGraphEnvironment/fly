@@ -1,6 +1,6 @@
 # Changelog
 
-## fly (development version)
+## fly 0.24.3 (2026-12-15)
 
 - **[`fly_georef()`](https://newgraphenvironment.github.io/fly/reference/fly_georef.md)
   no longer leaves an unfinished GeoTIFF that a later run reuses**
@@ -28,6 +28,8 @@
   - A process killed outright can leave a hidden
     `.<name>.partial.<random>.tif` behind. Nothing reads it, and it is
     safe to delete.
+- **The README’s Ecosystem table is re-rendered** from the shared
+  registry.
 
 ## fly 0.24.2 (2026-12-04)
 
