@@ -20,9 +20,9 @@ Learned:
   fixed name inherits a leftover from a killed run.
 - **A test of a temporary name must compare base names.** `normalizePath()` respells the directory
   (`/var` against `/private/var` on macOS), so a fixed-name mutant passed a full-path comparison.
-- **Read upstream help in full.** Each of the last three review rounds found the Windows symlink
-  sentence narrower than R's help for `normalizePath()`. It was cut to what is verified rather than
-  reworded a third time.
+- **Read upstream help in full.** Rounds 4 and 5 each found the Windows symlink sentence narrower
+  than R's help for `normalizePath()`, and round 6 found the NEWS copy readable as tested on
+  Windows. It was cut to what is verified rather than reworded a third time.
 
 ## Measurement
 
